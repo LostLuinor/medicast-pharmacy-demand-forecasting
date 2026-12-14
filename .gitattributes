@@ -1,0 +1,5 @@
+Datasets/favorita-grocery-sales-forecasting/train.csv.7z filter=lfs diff=lfs merge=lfs -text
+Datasets/IRPD[[:space:]]Indonesian[[:space:]]Retail[[:space:]]Pharmacy[[:space:]]Sales[[:space:]]and[[:space:]]Stock[[:space:]]Transaction[[:space:]]Dataset[[:space:]](2023-2025)/raw_dataset/sales_raw.csv filter=lfs diff=lfs merge=lfs -text
+Datasets/IRPD[[:space:]]Indonesian[[:space:]]Retail[[:space:]]Pharmacy[[:space:]]Sales[[:space:]]and[[:space:]]Stock[[:space:]]Transaction[[:space:]]Dataset[[:space:]](2023-2025)/raw_dataset/stock_raw.csv filter=lfs diff=lfs merge=lfs -text
+Datasets/IRPD[[:space:]]Indonesian[[:space:]]Retail[[:space:]]Pharmacy[[:space:]]Sales[[:space:]]and[[:space:]]Stock[[:space:]]Transaction[[:space:]]Dataset[[:space:]](2023-2025)/processed_dataset/sales_processed.csv filter=lfs diff=lfs merge=lfs -text
+Datasets/IRPD[[:space:]]Indonesian[[:space:]]Retail[[:space:]]Pharmacy[[:space:]]Sales[[:space:]]and[[:space:]]Stock[[:space:]]Transaction[[:space:]]Dataset[[:space:]](2023-2025)/processed_dataset/stock_processed.csv filter=lfs diff=lfs merge=lfs -text

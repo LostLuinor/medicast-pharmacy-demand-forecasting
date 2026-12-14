@@ -1,0 +1,46 @@
+{
+  "seed": 42,
+  "horizon_days": 28,
+  "history": {
+    "start": "2023-12-04",
+    "end": "2025-11-30"
+  },
+  "test": {
+    "start": "2025-12-01",
+    "end": "2025-12-28",
+    "sealed": true
+  },
+  "backtest": [
+    {
+      "origin": "2025-06-15",
+      "start": "2025-06-16",
+      "end": "2025-07-13"
+    },
+    {
+      "origin": "2025-07-13",
+      "start": "2025-07-14",
+      "end": "2025-08-10"
+    },
+    {
+      "origin": "2025-08-10",
+      "start": "2025-08-11",
+      "end": "2025-09-07"
+    },
+    {
+      "origin": "2025-09-07",
+      "start": "2025-09-08",
+      "end": "2025-10-05"
+    },
+    {
+      "origin": "2025-10-05",
+      "start": "2025-10-06",
+      "end": "2025-11-02"
+    },
+    {
+      "origin": "2025-11-02",
+      "start": "2025-11-03",
+      "end": "2025-11-30"
+    }
+  ],
+  "rule": "A forecast for window [start, end] may only use rows with sale_date <= origin."
+}

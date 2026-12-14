@@ -1,0 +1,3 @@
+outputs/*.parquet
+outputs/features/
+__pycache__/

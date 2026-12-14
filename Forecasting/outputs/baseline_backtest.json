@@ -1,0 +1,51 @@
+[
+  {
+    "origin": "2025-06-15",
+    "rows": 151875,
+    "units": 4448788,
+    "seasonal_naive": 0.6813,
+    "same_weekday_mean4": 0.5509
+  },
+  {
+    "origin": "2025-07-13",
+    "rows": 152447,
+    "units": 4668575,
+    "seasonal_naive": 0.6881,
+    "same_weekday_mean4": 0.5566
+  },
+  {
+    "origin": "2025-08-10",
+    "rows": 153018,
+    "units": 4994405,
+    "seasonal_naive": 0.6982,
+    "same_weekday_mean4": 0.5777
+  },
+  {
+    "origin": "2025-09-07",
+    "rows": 153724,
+    "units": 5147165,
+    "seasonal_naive": 0.7139,
+    "same_weekday_mean4": 0.5782
+  },
+  {
+    "origin": "2025-10-05",
+    "rows": 154729,
+    "units": 5300858,
+    "seasonal_naive": 0.743,
+    "same_weekday_mean4": 0.5637
+  },
+  {
+    "origin": "2025-11-02",
+    "rows": 156192,
+    "units": 4962242,
+    "seasonal_naive": 0.6911,
+    "same_weekday_mean4": 0.5738
+  },
+  {
+    "origin": "ALL",
+    "rows": 921985,
+    "units": 29522032,
+    "seasonal_naive": 0.7037,
+    "same_weekday_mean4": 0.5673
+  }
+]

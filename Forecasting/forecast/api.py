@@ -108,7 +108,7 @@ def version():
     info_file = PRED_FILE.parent / "model_info.json"
     info = json.loads(info_file.read_text()) if info_file.exists() else {}
     return {"commit_sha": sha, "model": info.get("model", "unknown"),
-            "trained_up_to": info.get("origin", "unknown")}
+            "trained_up_to": info.get("trained_up_to", info.get("origin", "unknown"))}
 
 
 @app.get("/forecast", summary="Daily forecast for one store and drug")
@@ -120,14 +120,18 @@ def forecast(store_id: str = Query(..., examples=["S01"]), drug_id: str = Query(
     if rows.empty:
         raise HTTPException(404, f"{drug_id} is not stocked at {store_id}")
     return {"store_id": store_id, "drug_id": drug_id,
-            "days": rows[["date", "forecast", "low", "high", "dont_trust", "reason"]].to_dict("records")}
+            "days": rows[[c for c in ("date", "forecast", "expected", "low", "high", "dont_trust", "reason")
+                          if c in rows]].to_dict("records")}
 
 
 @app.get("/forecast/chain", summary="Chain-wide daily total for one drug (sum of all stores)")
 def chain(drug_id: str = Query(..., examples=["D001"])):
+    """The chain total is the sum of the stores' expected (average) demand, so store and chain numbers always
+    match. The median-style forecast is not summed: medians add up to too little."""
     _check_drug(drug_id)
     d = predictions()
-    g = d[d.drug_id == drug_id].groupby("date").agg(forecast=("forecast", "sum"), stores=("store_id", "nunique"))
+    col = "expected" if "expected" in d else "forecast"
+    g = d[d.drug_id == drug_id].groupby("date").agg(forecast=(col, "sum"), stores=("store_id", "nunique"))
     return {"drug_id": drug_id, "days": g.round(1).reset_index().to_dict("records")}
 
 

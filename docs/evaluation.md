@@ -73,6 +73,35 @@ but ordering should follow demand, not past shortages.
 
 Holidays gain the most: the baseline copies last week's normal day into a holiday.
 
+## The final model (Level 3)
+The best of Level 2: the equal mix of the neural net, the GRU and LightGBM (WAPE 0.485, 80.4% of actuals inside
+the range). Each forecast row also carries `expected`, the average demand from LightGBM, for totals and orders.
+Numbers below are on the same 6 windows (`python -m forecast level3`).
+
+**Chain totals** (`level3_chain_totals.csv`, WAPE of the totals):
+
+| Totals built from | Chain × day | Medicine × chain × day |
+|---|---|---|
+| Sum of the stores' **expected** demand (**used**) | **0.040** | **0.110** |
+| Sum of the stores' mix forecasts | 0.131 | 0.147 |
+| Baseline | 0.088 | 0.185 |
+
+Medians add up to too little, so chain totals use `expected`. Because the chain total *is* the sum of the stores,
+store and chain numbers always match.
+
+**"Don't trust" flags** (`level3_flags.csv`):
+
+| Group | Share of forecasts | WAPE |
+|---|---|---|
+| Not flagged | 86.2% | 0.476 |
+| Flagged, any reason | 13.8% | 0.553 |
+| new (under 8 weeks of history) | 1.1% | 0.673 |
+| stock-outs (ran out on 15%+ of days) | 8.4% | 0.542 |
+| erratic (big day-to-day swings) | 1.8% | 0.935 |
+| wide range | 3.8% | 0.857 |
+
+The flags pick out forecasts that really are worse.
+
 ## Where it goes wrong
 - **Slow sellers** (under 1 unit a day): WAPE about 1.3 for every model. Sales are mostly 0 with an occasional 1
   or 2, and no model can tell which day. They are 22% of rows but only 0.3% of units.
@@ -88,5 +117,6 @@ Holidays gain the most: the baseline copies last week's normal day into a holida
   up when the sealed month is scored.
 
 ## The sealed month
-Not forecast with the final model yet: Level 3 picks the final model from this table (and the team's other
-models) and then forecasts the sealed month once.
+`Forecasting/predictions/test_predictions.csv`: the final mix trained on all history up to 2025-11-30, for
+2025-12-01 to 2025-12-28. The model was picked on the 6 backtest windows, never on the sealed month.
+It is scored once, at the end: `python -m forecast score`.

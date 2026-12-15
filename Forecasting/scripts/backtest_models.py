@@ -254,17 +254,20 @@ VARIANTS = {
 }
 
 if __name__ == "__main__":
+    FINAL = "--final" in sys.argv   # train on all history and forecast the sealed window (Level 3)
     p = data.load_panel()
     out = []
-    for w in data.load_splits()["backtest"]:
+    splits = data.load_splits()
+    windows = [{"origin": splits["history"]["end"]}] if FINAL else splits["backtest"]
+    for w in windows:
         t = time.time(); o = p.day(w["origin"])
         te, val, it = VARIANTS[VARIANT](p, o)
         cols = ["store_id", "drug_id", "sale_date", "y", "target_censored", "pred"]
         te = te[cols].assign(origin=w["origin"], part="test"); val = val[cols].assign(origin=w["origin"], part="val")
         out += [te, val]
         s = te[te.y.notna()]
-        print(f"{VARIANT} {w['origin']} WAPE {np.abs(s.pred - s.y).sum() / s.y.sum():.4f} iters {it} "
-              f"mins {(time.time() - t) / 60:.1f}", flush=True)
-        dest = "/kaggle/working" if ON_KAGGLE else os.path.join(os.path.dirname(here), "outputs", "backtest")
+        score = f"WAPE {np.abs(s.pred - s.y).sum() / s.y.sum():.4f}" if len(s) else f"{len(te)} rows forecast"
+        print(f"{VARIANT} {w['origin']} {score} iters {it} mins {(time.time() - t) / 60:.1f}", flush=True)
+        dest = "/kaggle/working" if ON_KAGGLE else os.path.join(os.path.dirname(here), "outputs", "final" if FINAL else "backtest")
         os.makedirs(dest, exist_ok=True)
         pd.concat(out, ignore_index=True).rename(columns={"pred": "forecast"}).to_parquet(f"{dest}/{VARIANT}.parquet", index=False)

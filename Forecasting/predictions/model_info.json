@@ -1,0 +1,7 @@
+{
+  "model": "mix: nn2_raw56_ens + seq_gru + lgb_l1_sales",
+  "forecast": "equal mix of the three (median-style)",
+  "expected": "LightGBM, average demand (for chain totals and reorders)",
+  "trained_up_to": "2025-11-30",
+  "backtest_wape": 0.4845
+}

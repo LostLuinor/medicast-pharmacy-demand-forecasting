@@ -2,7 +2,7 @@
 
   baseline [--source files|db]                   Level 1 seasonal-naive baseline
   features | leakcheck                           build the Level 2 features / check they never see the future
-  level2 | compare | ablation | predict | score  Level 2 model comparison and final predictions (forecast/models.py)
+  level2 | compare | level3 | ablation | predict | score  Level 2 comparison, Level 3 checks, final predictions
   backtest --model NAME [--folds ORIGIN ...]     probabilistic models (forecast/probabilistic/): nb_glm, deepar, chronos2
   predict-model --model NAME                     sealed-window forecast from one probabilistic model
   release [--model NAME]                         pick the best model and write outputs/release/ for the app
@@ -79,7 +79,7 @@ def predict_models(names: list[str]) -> None:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m forecast")
-    ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "ablation",
+    ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "level3", "ablation",
                                      "predict", "score", "backtest", "predict-model", "release"])
     ap.add_argument("--model", nargs="+", default=None,
                     help=f"backtest / predict-model: {', '.join(MODELS)}; release: one of forecast/release.py CANDIDATES")
@@ -99,6 +99,9 @@ def main() -> None:
     elif a.step == "compare":
         from .compare import run as compare
         compare()
+    elif a.step == "level3":
+        from .level3 import run as level3
+        level3()
     elif a.step == "ablation":
         from .ablation import run as ablation
         ablation()

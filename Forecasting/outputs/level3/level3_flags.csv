@@ -1,0 +1,7 @@
+group,share_of_rows,WAPE
+not flagged,0.8622,0.4758
+flagged (any reason),0.1378,0.5526
+new,0.0111,0.673
+stock-outs,0.0842,0.5417
+erratic,0.0183,0.9352
+wide range,0.0377,0.8566

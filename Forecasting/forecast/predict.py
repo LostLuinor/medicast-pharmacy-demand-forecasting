@@ -1,7 +1,8 @@
 """Forecast the sealed 28-day test window and (separately, once) score it.
 
-predict: trains on all history up to the last history day (2025-11-30) and writes
-         predictions/test_predictions.csv: one row per store, drug and day of the sealed window.
+predict: mixes the three final models (outputs/final/, trained on all history up to 2025-11-30) and writes
+         predictions/test_predictions.csv: one row per store, drug and day of the sealed window, with
+         forecast (the mix), expected (average demand), low/high (80% range) and the don't-trust flags.
 score:   compares that file with the sealed actuals. The actuals are not in git: recreate them with the data
          generator (Datasets/ProcessedDataset/code: python -m datagen all) and point FORECAST_SEALED_DIR at its sealed/ folder.
 """
@@ -23,42 +24,67 @@ from .flags import add_flags
 
 log = logging.getLogger(__name__)
 
-CANDIDATES = ("lgbm", "blend", "lgbm_reconciled")
-
-
-def chosen_model() -> str:
-    """The candidate with the lowest WAPE on the 6 backtest windows (never chosen on the test window)."""
-    f = C.OUT_LEVEL2 / "level2_comparison.csv"
-    if not f.exists():
-        return "lgbm"
-    t = pd.read_csv(f)
-    t = t[t.model.isin(CANDIDATES)]
-    return str(t.sort_values("WAPE").model.iloc[0])
-
+# The final model: the best of Level 2, an equal mix of three different models (WAPE 0.485 on the backtest).
+# Each is trained on all history up to 2025-11-30 with `python scripts/backtest_models.py <name> --final`
+# (the neural ones on a GPU), which writes outputs/final/<name>.parquet.
+MIX = ("nn2_raw56_ens", "seq_gru", "lgb_l1_sales")
+KEYS = ["store_id", "drug_id", "sale_date"]
 
 PRED_DIR = C.ROOT / "predictions"
 PRED_FILE = PRED_DIR / "test_predictions.csv"
+FINAL_DIR = C.OUT / "final"
+
+
+def _mix(part: str) -> pd.DataFrame:
+    out = None
+    for name in MIX:
+        f = FINAL_DIR / f"{name}.parquet"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} missing: run python scripts/backtest_models.py {name} --final")
+        d = pd.read_parquet(f)
+        d = d[d.part == part][KEYS + ["forecast"]].rename(columns={"forecast": name})
+        d["store_id"], d["drug_id"] = d.store_id.astype(str), d.drug_id.astype(str)
+        d["sale_date"] = pd.to_datetime(d.sale_date)
+        out = d if out is None else out.merge(d, on=KEYS)
+    out["mix"] = out[list(MIX)].mean(1)
+    return out[KEYS + ["mix"]]
 
 
 def predict() -> pd.DataFrame:
+    """forecast = the mix (median-style, what WAPE scores). expected = LightGBM aimed at the average demand,
+    used for chain totals and reorder quantities (median forecasts add up to too little)."""
     p = load_panel()
     splits = load_splits()
     o = p.day(splits["history"]["end"])
-    df, info = forecast_window(p, o)
-    chosen = chosen_model()
-    log.info("model picked on the backtest windows: %s", chosen)
-    add_flags(df, chosen)
+    df, info = forecast_window(p, o)                    # features, baseline and the average LightGBM ("lgbm")
+    for c in ("store_id", "drug_id"):
+        df[c] = df[c].astype(str)
+    df = df.merge(_mix("test"), on=KEYS, how="left")
+    if df.mix.isna().any():
+        raise ValueError(f"{int(df.mix.isna().sum())} rows have no mix forecast")
+    val = _mix("val")                                   # the 28 days before the window, to fit the 80% range
+    key = pd.MultiIndex.from_frame(p.series[["store_id", "drug_id"]].astype(str))
+    si = key.get_indexer(pd.MultiIndex.from_frame(val[["store_id", "drug_id"]]))
+    ti = p.days.get_indexer(val.sale_date)
+    val["y"] = np.where(p.exists[si, ti], p.y[si, ti], np.nan)
+    bounds = M.fit_bounds(val, "mix")
+    df["mix_low"], df["mix_high"] = M.apply_bounds(df.mix.to_numpy(), bounds)
+    add_flags(df, "mix")
     out = pd.DataFrame({
-        "store_id": df.store_id.astype(str), "drug_id": df.drug_id.astype(str),
+        "store_id": df.store_id, "drug_id": df.drug_id,
         "date": df.sale_date.dt.strftime("%Y-%m-%d"),
-        "forecast": df[chosen].round(2),
-        "low": df[f"{chosen}_low"].astype(int), "high": df[f"{chosen}_high"].astype(int),
+        "forecast": df["mix"].round(2),
+        "expected": df["lgbm"].round(2),
+        "low": df["mix_low"].astype(int), "high": df["mix_high"].astype(int),
         "baseline": df["seasonal_naive"].round(2),
         "dont_trust": df["dont_trust"], "reason": df["reason"],
-    })
+    }).sort_values(["store_id", "drug_id", "date"])
     PRED_DIR.mkdir(parents=True, exist_ok=True)
     out.to_csv(PRED_FILE, index=False)
-    (PRED_DIR / "model_info.json").write_text(json.dumps({**info, "model": chosen}, indent=2))
+    (PRED_DIR / "model_info.json").write_text(json.dumps({
+        "model": "mix: " + " + ".join(MIX), "forecast": "equal mix of the three (median-style)",
+        "expected": "LightGBM, average demand (for chain totals and reorders)",
+        "trained_up_to": info["origin"], "backtest_wape": 0.4845}, indent=2))
     log.info("wrote %d forecasts for %s .. %s to %s", len(out), out.date.min(), out.date.max(), PRED_FILE)
     return out
 

@@ -24,7 +24,9 @@ Run from this folder.
 | `python -m forecast release` | Picks the model with the best backtest WAPE among those with a sealed-month forecast and writes `outputs/release/` (forecast + model card) for the app | ~1 min |
 | `python -m forecast compare` | Puts every model in one table: `outputs/level2/level2_all_models.csv` | ~2 min |
 | `python -m forecast ablation` | Checks whether treating stock-outs as missing demand helps | ~9 min |
-| `python -m forecast predict` | Trains on all history and writes the forecast for the sealed month: `predictions/test_predictions.csv` | ~3 min |
+| `python scripts/backtest_models.py <name> --final` | Trains one of the three final models on all history (to 2025-11-30) and forecasts the sealed month into `outputs/final/`. Run it for `nn2_raw56_ens`, `seq_gru` (GPU, we used Kaggle) and `lgb_l1_sales`. | 10–40 min |
+| `python -m forecast predict` | Mixes the three into the final forecast for the sealed month: `predictions/test_predictions.csv` | ~3 min |
+| `python -m forecast level3` | Level 3 checks on the backtest: chain totals and "don't trust" flags (`outputs/level3/`) | ~1 min |
 | `python -m forecast score` | Scores that file against the sealed answers. **Run once, at the very end.** | seconds |
 | `python -m pytest` | Runs the tests (backtest logic + API) | seconds |
 | `uvicorn forecast.api:app --port 8001` | Starts the API. Docs at http://localhost:8001/docs | |
@@ -50,7 +52,14 @@ Run from this folder.
 4. **Chain totals.** Store forecasts are added up to get chain totals, so they always match. We also tried
    mixing in a direct chain-level forecast; it was less accurate, so we don't use it.
 5. **Warnings.** Each forecast can be flagged "don't trust", with a reason: new, stock-outs, erratic, wide range.
-6. **Reorders.** Forecast + safety buffer − stock on the shelf (Level 3, being finalised).
+6. **Reorders.** Expected demand + safety buffer − stock on the shelf. See `docs/reorder_guide.md`.
+
+**The final model (Level 3)** is the best of Level 2: an equal mix of the neural net, the GRU and LightGBM
+(WAPE 0.485). Each row of `predictions/test_predictions.csv` has two numbers:
+- `forecast`: the mix, the most likely amount. This is what WAPE scores.
+- `expected`: the average demand, from LightGBM aimed at the average. Medians add up to too little (−13% in
+  total), so chain totals and reorder quantities use `expected`. Chain totals are the sum of the stores'
+  `expected`, so store and chain numbers always match.
 
 **No peeking.** Every forecast uses only data up to its forecast date. `python -m forecast leakcheck`
 scrambles all later data and confirms the clues don't change.
@@ -121,7 +130,8 @@ Database settings come from `../app/backend/.env`.
 | `forecast/flags.py` | "Don't trust" warnings |
 | `forecast/reorder.py` | Reorder quantity |
 | `forecast/api.py` | The API |
-| `forecast/predict.py` | Forecast and score the sealed month |
+| `forecast/predict.py` | The final mix: forecast and score the sealed month |
+| `forecast/level3.py` | Level 3 checks: chain totals and flags |
 | `outputs/baseline/`, `outputs/level2/`, `outputs/level3/` | Result tables for each level |
 | `outputs/models/<model>/` | Each probabilistic model: saved model, settings, architecture, results, sealed-month forecast |
 | `outputs/backtest/` | Prediction files for `compare` (not committed; the commands above recreate them, as do the `*.parquet` files) |

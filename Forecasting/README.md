@@ -21,6 +21,7 @@ Run from this folder.
 | `python scripts/ts_models.py <group>` | Runs a time-series model: `croston`, `nhits` (N-HiTS), `chronos` (Chronos-Bolt) | 10 min–1 h |
 | `python -m forecast backtest --model nb_glm` | Runs a probabilistic model on the 6 months plus a December stress month: `nb_glm`, `deepar`, `chronos2` (see below) | 2 min–1.5 h |
 | `python -m forecast predict-model --model nb_glm` | Sealed-month forecast from one probabilistic model: `outputs/models/<model>/test_predictions.csv` | 20 s–15 min |
+| `python -m forecast release` | Picks the model with the best backtest WAPE among those with a sealed-month forecast and writes `outputs/release/` (forecast + model card) for the app | ~1 min |
 | `python -m forecast compare` | Puts every model in one table: `outputs/level2/level2_all_models.csv` | ~2 min |
 | `python -m forecast ablation` | Checks whether treating stock-outs as missing demand helps | ~9 min |
 | `python -m forecast predict` | Trains on all history and writes the forecast for the sealed month: `predictions/test_predictions.csv` | ~3 min |

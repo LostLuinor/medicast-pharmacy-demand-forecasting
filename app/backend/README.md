@@ -14,6 +14,7 @@ FastAPI + PostgreSQL 16. Setup and run commands are in the [root README](../../R
 | `app/routers/` | One module per area |
 | `alembic/versions/` | Migrations |
 | `scripts/seed.py`, `scripts/seed_access.py` | Data loader; store access and area managers |
+| `app/forecast_release.py`, `scripts/load_forecast.py` | Loads a forecast release (`Forecasting/outputs/release`) into `forecast_run` / `demand_forecast` |
 | `tests/` | API tests against a throwaway database |
 
 ## Endpoints (under `/api`)
@@ -26,10 +27,20 @@ FastAPI + PostgreSQL 16. Setup and run commands are in the [root README](../../R
 | `GET drugs`, `drugs/{code}`, `stores`, `stores/{code}` | Catalogue and stores |
 | `GET`, `POST customers` | Customers |
 | `GET team`, `POST team/logins`, `PUT team/logins/{id}`, `PUT team/employees/{id}/home-store` | Staff and access |
+| `GET forecasts/model` | Which forecasting model is serving, its backtest scores, and the other candidates |
+| `GET forecasts` | Per store and drug: units forecast over the next `days` (1–28), stock on hand, days of cover, "don't trust" flag |
+| `GET forecasts/daily?store_id=&drug_id=` | One item day by day: recent sales and the forecast with its 80% range |
+| `GET forecasts/chain` | Daily totals over your stores (filter by `drug_id` or `category`): history and forecast |
+| `GET forecasts/reorder`, `forecasts/reorder/export.csv` | Suggested orders: expected units until the next order arrives + safety stock − stock on hand |
+| `GET forecasts/runs`, `POST forecasts/runs/{id}/activate` | Loaded forecast runs; switch which one is served (admins) |
 | `GET health`, `version` | Operations |
 
 Filters are query parameters: `store_id`, `region`, `store_type`, `category` (all repeatable), `from`, `to`.
 Asking for a store you cannot access returns `403`. Writes need the header `X-Requested-With: medicast`.
+
+**Forecasts** are made offline by the forecasting code and loaded as a *run*; the API serves the active run, so a
+request never waits for a model. Each day has `forecast` (the point forecast, scored by WAPE), `low`/`high` (80% range),
+`expected` (mean units: what totals and orders add up) and `dont_trust` + `reason`. Store access applies as everywhere.
 
 ## Other commands (from `app/backend/`)
 

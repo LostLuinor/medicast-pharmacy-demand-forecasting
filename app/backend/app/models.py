@@ -18,6 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -277,3 +278,49 @@ class Customer(TimestampMixin, Base):
         ForeignKey("store.id", ondelete="SET NULL"), index=True
     )
     registered_on: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+
+
+class ForecastRun(Base):
+    """One loaded forecast release (Forecasting/outputs/release). Only one is active: the one the app serves."""
+
+    __tablename__ = "forecast_run"
+    __table_args__ = (
+        CheckConstraint("window_end >= window_start", name="window"),
+        Index("uq_forecast_run_active", "is_active", unique=True, postgresql_where="is_active"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    model: Mapped[str] = mapped_column(String(60))
+    about: Mapped[str | None] = mapped_column(String(255))
+    window_start: Mapped[date] = mapped_column(Date)
+    window_end: Mapped[date] = mapped_column(Date)
+    trained_through: Mapped[date] = mapped_column(Date)
+    rows: Mapped[int] = mapped_column(Integer)
+    model_card: Mapped[dict] = mapped_column(JSONB)
+    file_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DemandForecast(Base):
+    """Daily forecast for one store and drug: the point forecast (scored by WAPE), its 80% range, expected units
+    (a mean forecast, for totals and reorders) and a "don't trust" flag with its reason."""
+
+    __tablename__ = "demand_forecast"
+    __table_args__ = (
+        CheckConstraint("forecast >= 0 AND expected >= 0", name="non_negative"),
+        CheckConstraint("low >= 0 AND high >= low", name="bounds"),
+        Index("ix_demand_forecast_run_id_drug_id_forecast_date", "run_id", "drug_id", "forecast_date"),
+    )
+
+    run_id: Mapped[int] = mapped_column(ForeignKey("forecast_run.id", ondelete="CASCADE"), primary_key=True)
+    store_id: Mapped[int] = mapped_column(ForeignKey("store.id", ondelete="CASCADE"), primary_key=True)
+    drug_id: Mapped[int] = mapped_column(ForeignKey("drug.id", ondelete="CASCADE"), primary_key=True)
+    forecast_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    forecast: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    low: Mapped[int] = mapped_column(Integer)
+    high: Mapped[int] = mapped_column(Integer)
+    expected: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    dont_trust: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    reason: Mapped[str | None] = mapped_column(String(80))

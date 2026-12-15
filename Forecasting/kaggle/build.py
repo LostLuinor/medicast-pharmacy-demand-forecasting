@@ -3,7 +3,7 @@
     python kaggle/build.py                      # writes kaggle/_build/
     kaggle datasets create -p kaggle/_build/dataset --dir-mode zip     # first time
     kaggle datasets version -p kaggle/_build/dataset --dir-mode zip -m "update"   # later
-    kaggle kernels push -p kaggle/_build/deepar          # or kaggle/_build/chronos2
+    kaggle kernels push -p kaggle/_build/deepar          # or chronos2, base-lgb-l1-sales / base-nn2-raw56-ens / base-seq-gru, then ensemble
     kaggle kernels logs -f <user>/medicast-deepar         # live progress
     kaggle kernels output <user>/medicast-deepar -p <folder>   # executed notebook + outputs/
 
@@ -29,7 +29,12 @@ DATA = ROOT.parent / "Datasets" / "ProcessedDataset" / "dataset" / "indian-pharm
 NOTEBOOKS = {          # kernel slug -> (notebook, title, pip packages)
     "deepar": ("02_deepar.ipynb", "MediCast DeepAR", "neuralforecast==3.4.1"),
     "chronos2": ("03_chronos2.ipynb", "MediCast Chronos 2", "chronos-forecasting==3.0.0"),
+    "ensemble": ("04_ensemble.ipynb", "MediCast Ensemble", ""),
 }
+# base-model forecasts for the ensemble (scripts/base_forecasts.py): kernel slug -> (model, needs a GPU)
+BASE_KERNELS = {"base-lgb-l1-sales": ("lgb_l1_sales", False), "base-nn2-raw56-ens": ("nn2_raw56_ens", True),
+                "base-seq-gru": ("seq_gru", True)}   # slug = the title Kaggle slugifies ("MediCast base lgb_l1_sales")
+SAVED = ("nb_glm", "deepar", "chronos2")       # saved models + their backtests, shipped for the ensemble
 
 KAGGLE_SETUP = '''import os, sys, glob
 from pathlib import Path
@@ -71,7 +76,8 @@ def kaggle_notebook(slug: str):
     # progress lines also go to the process stderr, so `kaggle kernels logs -f` shows them live
     setup.source = (KAGGLE_SETUP + "\n".join(lines) +
                     "\nlogging.getLogger().addHandler(logging.StreamHandler(sys.__stderr__))")
-    nb.cells.insert(1, nbformat.v4.new_code_cell(f"!pip install -q {pip}"))
+    if pip:
+        nb.cells.insert(1, nbformat.v4.new_code_cell(f"!pip install -q {pip}"))
     return nb
 
 
@@ -84,12 +90,43 @@ def build_dataset() -> Path:
     for f in (DATA / "processed").glob("*.parquet"):
         shutil.copy2(f, data / "processed" / f.name)
     shutil.copy2(DATA / "splits.json", data / "splits.json")
+    shutil.copytree(ROOT / "scripts", out / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    for m in SAVED:                          # everything but large weights (Chronos-2 downloads its own)
+        shutil.copytree(ROOT / "outputs" / "models" / m, out / "saved" / "models" / m,
+                        ignore=shutil.ignore_patterns("weights", "*.pkl", "kaggle_run.log"))
+    (out / "saved" / "base").mkdir(parents=True)
+    for f in ("nb_glm_test", "deepar_test"):
+        shutil.copy2(ROOT / "outputs" / "base" / f"{f}.parquet", out / "saved" / "base" / f"{f}.parquet")
     (out / "notebooks").mkdir()
     for slug, (nb_name, _, _) in NOTEBOOKS.items():
         nbformat.write(kaggle_notebook(slug), out / "notebooks" / nb_name)
     (out / "dataset-metadata.json").write_text(json.dumps({
         "title": "MediCast forecasting code and data", "id": DATASET,
         "licenses": [{"name": "CC-BY-4.0"}]}, indent=2))
+    return out
+
+
+BASE_RUNNER = '''"""Runs scripts/base_forecasts.py {model} from the attached dataset; writes /kaggle/working/outputs/base/."""
+import glob, subprocess, sys
+script = glob.glob("/kaggle/input/**/scripts/base_forecasts.py", recursive=True)[0]
+sys.exit(subprocess.run([sys.executable, script, "{model}"]).returncode)
+'''
+
+
+def _metadata(slug: str, title: str, code: str, gpu: bool, sources: list[str]) -> str:
+    return json.dumps({
+        "id": f"{USER}/medicast-{slug}", "title": title, "code_file": code, "language": "python",
+        "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_internet": True,
+        "dataset_sources": [DATASET], "competition_sources": [], "kernel_sources": sources}, indent=2)
+
+
+def build_base_kernel(slug: str) -> Path:
+    model, gpu = BASE_KERNELS[slug]
+    out = BUILD / slug
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    (out / "run.py").write_text(BASE_RUNNER.format(model=model))
+    (out / "kernel-metadata.json").write_text(_metadata(slug, f"MediCast base {model}", "run.py", gpu, []))
     return out
 
 
@@ -100,11 +137,9 @@ def build_kernel(slug: str) -> Path:
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     (out / "run.py").write_text(RUNNER.format(nb=nb_name))
-    (out / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{USER}/medicast-{slug.replace('chronos2', 'chronos-2')}", "title": title, "code_file": "run.py",
-        "language": "python", "kernel_type": "script", "is_private": True, "enable_gpu": True,
-        "enable_internet": True, "dataset_sources": [DATASET], "competition_sources": [], "kernel_sources": []},
-        indent=2))
+    sources = [f"{USER}/medicast-{b}" for b in BASE_KERNELS] if slug == "ensemble" else []
+    (out / "kernel-metadata.json").write_text(_metadata(slug.replace("chronos2", "chronos-2"), title, "run.py",
+                                                        slug != "ensemble", sources))
     return out
 
 
@@ -112,3 +147,5 @@ if __name__ == "__main__":
     print("dataset ->", build_dataset())
     for s in NOTEBOOKS:
         print("kernel  ->", build_kernel(s))
+    for s in BASE_KERNELS:
+        print("kernel  ->", build_base_kernel(s))

@@ -25,10 +25,17 @@ class Settings(BaseSettings):
     show_demo_accounts: bool = False  # login page lists sample accounts (never their password)
     git_sha: str | None = None
     frontend_dir: Path = Path("../frontend/build")
+    # where `python -m forecast release` writes the forecast to load (scripts/load_forecast.py)
+    forecast_release_dir: Path = Path("../../Forecasting/outputs/release")
 
     @property
     def frontend_path(self) -> Path:
         p = self.frontend_dir
+        return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
+
+    @property
+    def forecast_release_path(self) -> Path:
+        p = self.forecast_release_dir
         return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
 
     @property

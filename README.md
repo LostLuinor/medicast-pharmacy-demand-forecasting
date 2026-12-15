@@ -30,6 +30,7 @@ Copy-Item .env.example .env        # then set POSTGRES_PASSWORD
 docker compose up -d
 .\.venv\Scripts\alembic upgrade head
 .\.venv\Scripts\python -m scripts.seed
+.\.venv\Scripts\python -m scripts.load_forecast   # demand forecasts from Forecasting/outputs/release
 ```
 
 ```powershell
@@ -44,6 +45,11 @@ cd app/backend
 .\.venv\Scripts\alembic upgrade head
 .\.venv\Scripts\python -m scripts.seed_access
 ```
+
+**Serving a new forecast** (a better model, or a newer run): in `Forecasting/`, `python -m forecast release`
+picks the model with the best backtest score and writes `outputs/release/`; then in `app/backend`,
+`.\.venv\Scripts\python -m scripts.load_forecast`. The app switches to it in one transaction, and admins can switch
+back with `POST /api/forecasts/runs/{id}/activate`.
 
 ## Run
 

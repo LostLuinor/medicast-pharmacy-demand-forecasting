@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.config import BACKEND_DIR, settings
 from app.deps import Db
-from app.routers import auth, customers, dashboard, drugs, inventory, stores, team
+from app.routers import auth, customers, dashboard, drugs, forecasts, inventory, stores, team
 
 VERSION = "1.0.0"
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -78,7 +78,7 @@ def version():
     return {"version": VERSION, "commit": COMMIT}
 
 
-for module in (auth, dashboard, inventory, drugs, stores, customers, team):
+for module in (auth, dashboard, inventory, drugs, stores, customers, team, forecasts):
     api.include_router(module.router)
 app.include_router(api)
 

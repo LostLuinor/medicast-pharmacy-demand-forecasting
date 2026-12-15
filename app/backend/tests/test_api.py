@@ -415,5 +415,160 @@ class Team(unittest.TestCase):
             self.assertEqual(admin.put(f"/api/team/logins/{my_id}", body)[0], 422, body)
 
 
+FORECAST_START = LAST_DAY + timedelta(days=1)
+
+
+def daily_forecast(store: int, drug: int, h: int) -> float:
+    """Deterministic forecast rows, so tests can check the sums."""
+    return float(store * 10 + drug + h % 2)
+
+
+def write_release(folder, model="test_model", stores=(1, 2, 3), extra_store=None) -> None:
+    import csv as csv_
+
+    folder.mkdir(parents=True, exist_ok=True)
+    codes = [f"S0{s}" for s in stores] + ([extra_store] if extra_store else [])
+    with open(folder / "forecast.csv", "w", newline="") as f:
+        w = csv_.writer(f)
+        w.writerow(["store_id", "drug_id", "date", "forecast", "low", "high", "expected", "dont_trust", "reason"])
+        for code in codes:
+            s = int(code[1:]) if code[1:].isdigit() else 9
+            for d in (1, 2, 3):
+                for h in range(28):
+                    fc = daily_forecast(s, d, h)
+                    flag = s == 1 and d == 3
+                    w.writerow([code, f"D00{d}", FORECAST_START + timedelta(days=h), fc, int(fc) - 5, int(fc) + 5,
+                                fc + 1, flag, "erratic" if flag else ""])
+    card = {"model": model, "about": "test", "chosen_by": "test", "scores": {"WAPE (6 backtest windows)": 0.5},
+            "candidates": [], "window": {"start": str(FORECAST_START), "end": str(FORECAST_START + timedelta(days=27))},
+            "trained_through": str(LAST_DAY), "flagged_share": 0.1}
+    (folder / "model_card.json").write_text(json.dumps(card))
+
+
+class Forecasts(unittest.TestCase):
+    """Loading a forecast release, serving it to the right stores only, and the reorder arithmetic."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        from pathlib import Path
+
+        from app.db import engine
+        from app.forecast_release import load_release
+
+        cls.tmp = tempfile.TemporaryDirectory()
+        root = Path(cls.tmp.name)
+        write_release(root / "first", "first_model")
+        write_release(root / "second", "second_model", stores=(1, 2))
+        write_release(root / "bad", "bad_model", extra_store="S99")
+        cls.root = root
+        with engine.begin() as conn:
+            assert conn.execute(text("SELECT count(*) FROM forecast_run")).scalar() == 0
+        cls.no_run = Client("e1@test.example").get("/api/forecasts/model")
+        with engine.begin() as conn:
+            cls.first = load_release(conn, root / "first")
+            cls.again = load_release(conn, root / "first")
+            cls.second = load_release(conn, root / "second", activate=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_nothing_loaded_is_explained(self):
+        self.assertEqual(self.no_run[0], 404)
+        self.assertIn("load_forecast", self.no_run[1]["detail"])
+
+    def test_loading_twice_does_not_duplicate(self):
+        from app.db import engine
+
+        self.assertEqual(self.first["run_id"], self.again["run_id"])
+        with engine.connect() as conn:
+            self.assertEqual(conn.execute(text("SELECT count(*) FROM forecast_run")).scalar(), 2)
+            self.assertEqual(conn.execute(text(
+                "SELECT count(*) FROM demand_forecast WHERE run_id = :r"), {"r": self.first["run_id"]}).scalar(), 3 * 3 * 28)
+
+    def test_bad_release_is_refused_and_changes_nothing(self):
+        from app.db import engine
+        from app.forecast_release import ReleaseError, load_release
+
+        with self.assertRaises(ReleaseError):
+            with engine.begin() as conn:
+                load_release(conn, self.root / "bad")
+        status, body = Client("e1@test.example").get("/api/forecasts/model")
+        self.assertEqual((status, body["model"]), (200, "first_model"))
+
+    def test_model_card(self):
+        status, body = Client("viewer@test.example").get("/api/forecasts/model")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["window_start"], str(FORECAST_START))
+        self.assertEqual(body["scores"]["WAPE (6 backtest windows)"], 0.5)
+        self.assertNotIn("model_card", body)
+
+    def test_list_is_scoped_and_adds_up(self):
+        status, body = Client("e2@test.example").get("/api/forecasts?days=7&page_size=200")   # store 1 only
+        self.assertEqual(status, 200, body)
+        self.assertEqual({i["store_id"] for i in body["items"]}, {1})
+        expected = sum(daily_forecast(1, d, h) + 1 for d in (1, 2, 3) for h in range(7))
+        self.assertAlmostEqual(body["totals"]["expected"], expected, places=1)
+        self.assertEqual(body["period"]["days"], 7)
+        flagged = [i for i in body["items"] if i["dont_trust"]]
+        self.assertEqual([(i["drug_id"], i["reason"]) for i in flagged], [(3, "erratic")])
+        self.assertEqual(Client("e2@test.example").get("/api/forecasts?store_id=3")[0], 403)
+
+    def test_list_filters(self):
+        c = Client("e1@test.example")
+        body = c.get("/api/forecasts?category=Cardio&page_size=200")[1]
+        self.assertEqual({i["drug_id"] for i in body["items"]}, {3})
+        body = c.get("/api/forecasts?runs_out=true&days=7&page_size=200")[1]
+        self.assertEqual({(i["store_id"], i["drug_id"]) for i in body["items"]}, {(2, 1)})   # the only empty shelf
+        self.assertEqual(c.get("/api/forecasts?days=29")[0], 422)
+
+    def test_daily_series_and_access(self):
+        status, body = Client("e3@test.example").get("/api/forecasts/daily?store_id=2&drug_id=2&history_days=14")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(len(body["forecast"]), 28)
+        self.assertEqual(len(body["history"]), 14)
+        self.assertEqual(body["forecast"][0]["date"], str(FORECAST_START))
+        self.assertIsNone(body["forecast"][0]["reason"])                 # no warning: empty, not "nan"
+        self.assertEqual(Client("e3@test.example").get("/api/forecasts/daily?store_id=1&drug_id=2")[0], 403)
+
+    def test_chain_totals_cover_only_my_stores(self):
+        body = Client("area@test.example").get("/api/forecasts/chain?drug_id=1")[1]        # stores 1 and 2
+        self.assertEqual(len(body["forecast"]), 28)
+        day0 = body["forecast"][0]
+        self.assertAlmostEqual(day0["expected"], daily_forecast(1, 1, 0) + 1 + daily_forecast(2, 1, 0) + 1)
+
+    def test_reorder_arithmetic(self):
+        import math
+
+        body = Client("e1@test.example").get("/api/forecasts/reorder?needed_only=false&page_size=200")[1]
+        item = next(i for i in body["items"] if i["store_id"] == 2 and i["drug_id"] == 1)
+        days = 5 + 7                                       # lead time 5 + weekly review
+        need = sum(daily_forecast(2, 1, h) + 1 for h in range(days))
+        safety = math.sqrt(sum(((int(daily_forecast(2, 1, h)) + 5) - daily_forecast(2, 1, h)) ** 2 for h in range(days)))
+        self.assertEqual(item["cover_days"], days)
+        self.assertAlmostEqual(item["expected_need"], round(need, 1))
+        self.assertEqual(item["order_quantity"], math.ceil(need + safety - 0))           # nothing on the shelf
+        stocked = next(i for i in body["items"] if i["store_id"] == 1 and i["drug_id"] == 1)
+        self.assertEqual(stocked["order_quantity"], 0)                                   # 500 on hand is plenty
+        self.assertTrue(next(i for i in body["items"] if i["store_id"] == 1 and i["drug_id"] == 3)["check_before_ordering"])
+        status, text_ = Client("e1@test.example").get("/api/forecasts/reorder/export.csv")
+        self.assertEqual(status, 200)
+        self.assertIn("Order quantity", text_.splitlines()[0])
+
+    def test_only_admins_switch_runs(self):
+        self.assertEqual(Client("e2@test.example").get("/api/forecasts/runs")[0], 403)
+        self.assertEqual(Client("e2@test.example").post(f"/api/forecasts/runs/{self.second['run_id']}/activate")[0], 403)
+        admin = Client("e1@test.example")
+        self.assertEqual(len(admin.get("/api/forecasts/runs")[1]), 2)
+        try:
+            self.assertEqual(admin.post(f"/api/forecasts/runs/{self.second['run_id']}/activate")[0], 200)
+            self.assertEqual(admin.get("/api/forecasts/model")[1]["model"], "second_model")
+            self.assertEqual(admin.get("/api/forecasts/daily?store_id=3&drug_id=1")[0], 404)  # not in that run
+        finally:
+            admin.post(f"/api/forecasts/runs/{self.first['run_id']}/activate")
+        self.assertEqual(admin.post("/api/forecasts/runs/999/activate")[0], 404)
+
+
 if __name__ == "__main__":
     unittest.main()

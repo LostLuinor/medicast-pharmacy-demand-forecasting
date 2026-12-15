@@ -1,0 +1,70 @@
+{
+  "model": "nb_glm_median",
+  "about": "NB GLM, median of the forecast distribution",
+  "model_folder": "outputs/models/nb_glm",
+  "chosen_by": "lowest WAPE on the 6 backtest windows among models with a sealed-window forecast",
+  "scores": {
+    "WAPE (6 backtest windows)": 0.49408822895089916,
+    "WAPE (December stress)": null,
+    "chain-day WAPE": null,
+    "coverage of 80% bounds": 0.844635216408076
+  },
+  "candidates": [
+    {
+      "model": "nb_glm_median",
+      "about": "NB GLM, median of the forecast distribution",
+      "WAPE (6 backtest windows)": 0.494088229,
+      "WAPE (December stress)": null,
+      "chain-day WAPE": null,
+      "coverage of 80% bounds": 0.8446352164,
+      "has sealed-window forecast": true
+    },
+    {
+      "model": "deepar_median",
+      "about": "DeepAR, median",
+      "WAPE (6 backtest windows)": 0.5121957185,
+      "WAPE (December stress)": null,
+      "chain-day WAPE": null,
+      "coverage of 80% bounds": 0.7886646746,
+      "has sealed-window forecast": true
+    },
+    {
+      "model": "nb_glm_mean",
+      "about": "NB GLM, mean of the forecast distribution",
+      "WAPE (6 backtest windows)": 0.51236199,
+      "WAPE (December stress)": 0.5067649384,
+      "chain-day WAPE": 0.0482554776,
+      "coverage of 80% bounds": 0.8446352164,
+      "has sealed-window forecast": true
+    },
+    {
+      "model": "chronos2",
+      "about": "Chronos-2, pre-trained, used as is",
+      "WAPE (6 backtest windows)": 0.5134585109,
+      "WAPE (December stress)": 0.5003082521,
+      "chain-day WAPE": 0.1325946639,
+      "coverage of 80% bounds": 0.7265486966,
+      "has sealed-window forecast": true
+    },
+    {
+      "model": "deepar_mean",
+      "about": "DeepAR, mean",
+      "WAPE (6 backtest windows)": 0.5207379041,
+      "WAPE (December stress)": 0.5932900758,
+      "chain-day WAPE": 0.0373772818,
+      "coverage of 80% bounds": 0.7886646746,
+      "has sealed-window forecast": true
+    }
+  ],
+  "window": {
+    "start": "2025-12-01",
+    "end": "2025-12-28"
+  },
+  "trained_through": "2025-11-30",
+  "rows": 158464,
+  "stores": 40,
+  "drugs": 150,
+  "flagged_share": 0.15226802302100162,
+  "generated_at": "2026-12-15T10:58:35+00:00",
+  "code_commit": "71fd19d"
+}

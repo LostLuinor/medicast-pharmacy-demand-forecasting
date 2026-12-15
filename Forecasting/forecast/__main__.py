@@ -5,6 +5,7 @@
   level2 | compare | ablation | predict | score  Level 2 model comparison and final predictions (forecast/models.py)
   backtest --model NAME [--folds ORIGIN ...]     probabilistic models (forecast/probabilistic/): nb_glm, deepar, chronos2
   predict-model --model NAME                     sealed-window forecast from one probabilistic model
+  release [--model NAME]                         pick the best model and write outputs/release/ for the app
 """
 from __future__ import annotations
 
@@ -79,9 +80,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m forecast")
     ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "ablation",
-                                     "predict", "score", "backtest", "predict-model"])
-    ap.add_argument("--model", nargs="+", choices=list(MODELS), default=["nb_glm"],
-                    help="models for backtest / predict-model")
+                                     "predict", "score", "backtest", "predict-model", "release"])
+    ap.add_argument("--model", nargs="+", default=None,
+                    help=f"backtest / predict-model: {', '.join(MODELS)}; release: one of forecast/release.py CANDIDATES")
     ap.add_argument("--folds", nargs="*", help="backtest origins to run (default: all, incl. the December stress fold)")
     ap.add_argument("--source", choices=["files", "db"], default="files",
                     help="where to read the sales history (baseline only)")
@@ -107,10 +108,15 @@ def main() -> None:
     elif a.step == "score":
         from .predict import score
         score()
-    elif a.step == "backtest":
-        backtest_models(a.model, a.folds)
-    elif a.step == "predict-model":
-        predict_models(a.model)
+    elif a.step in ("backtest", "predict-model"):
+        names = a.model or ["nb_glm"]
+        unknown = set(names) - set(MODELS)
+        if unknown:
+            ap.error(f"unknown model {sorted(unknown)}; choose from {list(MODELS)}")
+        (backtest_models(names, a.folds) if a.step == "backtest" else predict_models(names))
+    elif a.step == "release":
+        from .release import release
+        release(a.model[0] if a.model else None)
     else:
         leakcheck()
     logging.info("done in %.0fs", time.time() - t0)

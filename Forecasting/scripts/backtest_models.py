@@ -10,7 +10,7 @@ The neural / sequence variants need a GPU; they were run on Kaggle (the script f
 import glob, json, os, sys, time
 import numpy as np, pandas as pd
 
-VARIANT = sys.argv[1]
+VARIANT = sys.argv[1] if __name__ == "__main__" else None   # importable: scripts/base_forecasts.py uses VARIANTS
 here = os.path.dirname(os.path.abspath(__file__))
 ON_KAGGLE = os.path.isdir("/kaggle/input")
 if ON_KAGGLE:
@@ -253,17 +253,18 @@ VARIANTS = {
     "seq_gru": seq_variant("gru"),                                           # sequence model over 112 days
 }
 
-p = data.load_panel()
-out = []
-for w in data.load_splits()["backtest"]:
-    t = time.time(); o = p.day(w["origin"])
-    te, val, it = VARIANTS[VARIANT](p, o)
-    cols = ["store_id", "drug_id", "sale_date", "y", "target_censored", "pred"]
-    te = te[cols].assign(origin=w["origin"], part="test"); val = val[cols].assign(origin=w["origin"], part="val")
-    out += [te, val]
-    s = te[te.y.notna()]
-    print(f"{VARIANT} {w['origin']} WAPE {np.abs(s.pred - s.y).sum() / s.y.sum():.4f} iters {it} "
-          f"mins {(time.time() - t) / 60:.1f}", flush=True)
-    dest = "/kaggle/working" if ON_KAGGLE else os.path.join(os.path.dirname(here), "outputs", "backtest")
-    os.makedirs(dest, exist_ok=True)
-    pd.concat(out, ignore_index=True).rename(columns={"pred": "forecast"}).to_parquet(f"{dest}/{VARIANT}.parquet", index=False)
+if __name__ == "__main__":
+    p = data.load_panel()
+    out = []
+    for w in data.load_splits()["backtest"]:
+        t = time.time(); o = p.day(w["origin"])
+        te, val, it = VARIANTS[VARIANT](p, o)
+        cols = ["store_id", "drug_id", "sale_date", "y", "target_censored", "pred"]
+        te = te[cols].assign(origin=w["origin"], part="test"); val = val[cols].assign(origin=w["origin"], part="val")
+        out += [te, val]
+        s = te[te.y.notna()]
+        print(f"{VARIANT} {w['origin']} WAPE {np.abs(s.pred - s.y).sum() / s.y.sum():.4f} iters {it} "
+              f"mins {(time.time() - t) / 60:.1f}", flush=True)
+        dest = "/kaggle/working" if ON_KAGGLE else os.path.join(os.path.dirname(here), "outputs", "backtest")
+        os.makedirs(dest, exist_ok=True)
+        pd.concat(out, ignore_index=True).rename(columns={"pred": "forecast"}).to_parquet(f"{dest}/{VARIANT}.parquet", index=False)

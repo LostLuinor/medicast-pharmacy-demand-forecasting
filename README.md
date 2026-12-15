@@ -36,6 +36,8 @@ expect, a "don't trust" flag with its reason, and a suggested order.
 | **Mix: neural net + GRU + LightGBM (served)** | **0.485** | **31.2% better** | 80.4% |
 | LightGBM alone | 0.490 | 30.4% better | 80.1% |
 | NB GLM, median (explainable) | 0.494 | 29.8% better | 84.5% |
+| DeepAR, median | 0.512 | 27.3% better | – |
+| Chronos-2 | 0.514 | 27.0% better | – |
 
 - The mix is best in all 6 windows (0.465–0.498; baseline 0.681–0.743). The floor is about 0.42: forecasting
   the generator's true expected demand still scores 0.422 because daily sales are partly luck.
@@ -171,9 +173,8 @@ From the commit history (team: please check this before the freeze):
 
 | Member | Built |
 |---|---|
-| devvv27 | Data generator and processed dataset; Level 1 baseline; Level 2 comparison (about 30 models); Level 3 final mix, chain totals, flags and reorders |
+| Dewang (devvv27) | Data generator and processed dataset; dataset clean-up; Level 1 baseline; Level 2 comparison (about 30 models); Level 3 final mix, chain totals, flags and reorders |
 | Lishanthan | Database and data load; web app and API; probabilistic models (NB GLM, DeepAR, Chronos) and ensemble; forecast serving; BRIN index and query plans; SQL window features; forecast UI |
-| Dewang | Dataset clean-up |
 
 ## Security notes
 

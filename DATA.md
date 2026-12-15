@@ -2,7 +2,7 @@
 
 Dataset folder: `indian-pharmacy-demand-and-stockout-forecasting/`, named after the Kaggle source dataset it is built from.
 In the repo it sits at `Datasets/ProcessedDataset/dataset/`, next to the generator in `Datasets/ProcessedDataset/code/`.
-Run every command from the `code/` folder; it finds `../dataset/` on its own (or set `DATAGEN_DATA_DIR`).
+Run every command from the `Datasets/ProcessedDataset/code/` folder; it finds `../dataset/` on its own (or set `DATAGEN_DATA_DIR`).
 Paths below written `data/indian-pharmacy-demand-and-stockout-forecasting/...` mean that dataset folder.
 
 Install with `pip install -r requirements.txt`.

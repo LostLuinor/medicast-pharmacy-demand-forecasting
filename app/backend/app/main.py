@@ -74,8 +74,16 @@ def health(db: Db):
 
 
 @api.get("/version", tags=["system"])
-def version():
-    return {"version": VERSION, "commit": COMMIT}
+def version(db: Db):
+    """App version, the commit it was built from, and the forecasting model being served."""
+    run = db.execute(text("""SELECT id, model, trained_through, window_start, window_end, left(file_sha256, 12) AS file,
+                                    model_card ->> 'code_commit' AS model_commit, activated_at
+                             FROM forecast_run WHERE is_active""")).mappings().first()
+    model = None if run is None else {
+        "name": run["model"], "run_id": run["id"], "release_file": run["file"], "model_commit": run["model_commit"],
+        "trained_through": run["trained_through"], "window": [run["window_start"], run["window_end"]],
+        "activated_at": run["activated_at"]}
+    return {"version": VERSION, "commit": COMMIT, "model": model}
 
 
 for module in (auth, dashboard, inventory, drugs, stores, customers, team, forecasts):

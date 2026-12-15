@@ -503,6 +503,10 @@ class Forecasts(unittest.TestCase):
         self.assertEqual(body["window_start"], str(FORECAST_START))
         self.assertEqual(body["scores"]["WAPE (6 backtest windows)"], 0.5)
         self.assertNotIn("model_card", body)
+        status, version = Client().get("/api/version")                    # public: commit + model being served
+        self.assertEqual(status, 200)
+        self.assertEqual(version["model"]["name"], body["model"])
+        self.assertEqual(version["model"]["run_id"], body["id"])
 
     def test_list_is_scoped_and_adds_up(self):
         status, body = Client("e2@test.example").get("/api/forecasts?days=7&page_size=200")   # store 1 only

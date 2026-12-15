@@ -14,7 +14,7 @@ expect, a "don't trust" flag with its reason, and a suggested order.
 ## Approach
 
 1. **Data.** Synthetic, from a seeded generator built on a public Kaggle pharmacy dataset
-   ([DATA.md](Datasets/ProcessedDataset/code/DATA.md)). 3.9M rows: 2 years of daily sales for 40 stores and
+   ([DATA.md](DATA.md)). 3.9M rows: 2 years of daily sales for 40 stores and
    150 drugs, with stock-outs, promotions, regional holidays, illness waves, new drugs and store closures. The
    last 28 days (1–28 Dec 2025) were sealed before any modelling.
 2. **Backtest that never sees the future.** Six rolling 28-day windows plus a December stress window. Each model
@@ -45,6 +45,33 @@ expect, a "don't trust" flag with its reason, and a suggested order.
 - **Flags work:** the 13.8% of rows flagged "don't trust" score 0.553, against 0.476 for the rest.
 - Full comparison and error analysis: [docs/evaluation.md](docs/evaluation.md).
 
+## Kickoff requirements
+
+- **Illness spike and store closures in the test window.** The sealed month (1–28 Dec 2025) holds a flu wave
+  in three regions (analgesics up to ×1.8) and 4 stores closed for 3–10 days. The closures are left out of the
+  model inputs on purpose, so they come as a surprise. The December stress window (from 1 Dec 2024) re-evaluates
+  every model on a seasonal peak. Details: [DATA.md](DATA.md), "Kickoff requirement"; results:
+  [evaluation](docs/evaluation.md).
+- **One data-layer change without a rewrite.** The forecasts got two new tables (`forecast_run`,
+  `demand_forecast`, migration 0003), and `daily_sales` changed its storage order and swapped its date index
+  (0004). Both were done with migrations; no existing table, query or endpoint was rewritten.
+
+## Documentation
+
+| Doc | What |
+|---|---|
+| [User guide](docs/user-guide.md) | How to use the web app, page by page, including the forecast and orders |
+| [Architecture](docs/architecture.md) | How the parts fit, and why forecasts are served from the database |
+| [Data model](docs/database-design.md) and [query plans](docs/query-plans.md) | Tables, keys, constraints, index rationale with `EXPLAIN ANALYZE` |
+| [API reference](docs/api.md) | Endpoints (live OpenAPI at `/api/docs`) |
+| [Evaluation](docs/evaluation.md) | Model comparison, error analysis, where forecasts go wrong |
+| [Reorder guide](docs/reorder_guide.md) | One page for the operations team on order quantities |
+| [Runbook](docs/runbook.md) | Start, stop, load data and forecasts, tests, problems |
+| [Known limitations](docs/known-limitations.md) | What it does not do, and where it is weak |
+| [DATA.md](DATA.md), [AI_USAGE.md](AI_USAGE.md) | Data source, generation and split; how we used AI and where it was wrong |
+
+Deployed URL: none (the app runs locally, see below).
+
 ## Data layer
 
 - **Schema.** `daily_sales` is the fact table (key: store, drug, date), with `store` and `drug` as separate
@@ -74,7 +101,7 @@ expect, a "don't trust" flag with its reason, and a suggested order.
 |---|---|
 | [app/](app/) | The web app: `frontend/` (SvelteKit) and `backend/` (FastAPI, database) |
 | [Forecasting/](Forecasting/) | Demand forecasting: code, notebooks, saved models and results ([README](Forecasting/README.md)) |
-| [Datasets/](Datasets/) | `IndianPharmacyDemandAndStockoutForecasting/`: the source Kaggle data. `ProcessedDataset/`: the data generator (`code/`, see [DATA.md](Datasets/ProcessedDataset/code/DATA.md)) and the dataset it writes (`dataset/`) |
+| [Datasets/](Datasets/) | `IndianPharmacyDemandAndStockoutForecasting/`: the source Kaggle data. `ProcessedDataset/`: the data generator (`code/`, see [DATA.md](DATA.md)) and the dataset it writes (`dataset/`) |
 | [docs/](docs/) | [Database design](docs/database-design.md), [query plans](docs/query-plans.md), [evaluation](docs/evaluation.md), [reorder guide](docs/reorder_guide.md), and the problem statement (`problem-statement/`) |
 
 ## First-time setup
@@ -166,6 +193,7 @@ use temporary tables and are skipped if PostgreSQL is not reachable.
 - Forecasts are made offline and loaded as a run. The app does not retrain, and stock on hand is the snapshot
   from the last day of data.
 - The ensemble of all models (`Forecasting/forecast/ensemble.py`, `notebooks/04_ensemble.ipynb`) is not finished.
+- More in [docs/known-limitations.md](docs/known-limitations.md).
 
 ## Who built what
 

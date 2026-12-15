@@ -1,18 +1,17 @@
 """Classic and deep time-series models on the same 6 backtest windows.
 
-    python models/ts_models.py <group>      group: stats | arima | neural | tft | chronos
+    python models/ts_models.py <group>      group: croston | nhits | chronos
 
-stats = AutoETS, AutoTheta, CrostonSBA, TSB, ADIDA, IMAPA; arima = AutoARIMA (statsforecast);
-neural = N-HiTS, TiDE; tft = Temporal Fusion Transformer (neuralforecast); chronos = Chronos-Bolt base/small,
-used zero-shot. Writes outputs/backtest/<model>.parquet per model (test window only). neural, tft and chronos
-need a GPU and were run on Kaggle. Missing packages are installed with pip on first run.
+croston = Croston SBA, a classic model for items that often sell 0 (statsforecast); nhits = N-HiTS, a deep
+time-series model (neuralforecast); chronos = Chronos-Bolt base, a pre-trained model used as is (zero-shot).
+Writes outputs/backtest/<model>.parquet (test window only). nhits and chronos need a GPU and were run on
+Kaggle. Missing packages are installed with pip on first run.
 """
 import glob, os, subprocess, sys, time
 import numpy as np, pandas as pd
 
 GROUP = sys.argv[1]
-PKG = {"stats": ["statsforecast"], "arima": ["statsforecast"], "neural": ["neuralforecast"], "tft": ["neuralforecast"],
-       "chronos": ["chronos-forecasting"]}[GROUP]
+PKG = {"croston": ["statsforecast"], "nhits": ["neuralforecast"], "chronos": ["chronos-forecasting"]}[GROUP]
 try:
     __import__(PKG[0].replace("-forecasting", "").replace("-", "_"))
 except ImportError:
@@ -59,22 +58,17 @@ def to_matrix(fc, col):
 
 def run_window(o):
     out = {}
-    if GROUP in ("stats", "arima"):
+    if GROUP == "croston":
         from statsforecast import StatsForecast
-        if GROUP == "stats":
-            from statsforecast.models import AutoETS, AutoTheta, CrostonSBA, TSB, ADIDA, IMAPA
-            models = [AutoETS(season_length=7), AutoTheta(season_length=7), CrostonSBA(), TSB(alpha_d=0.2, alpha_p=0.2),
-                      ADIDA(), IMAPA()]
-        else:
-            from statsforecast.models import AutoARIMA
-            models = [AutoARIMA(season_length=7)]
+        from statsforecast.models import CrostonSBA
+        models = [CrostonSBA()]
         df, _ = long_hist(o, 364)
         from statsforecast.models import SeasonalNaive
         sf = StatsForecast(models=models, freq="D", n_jobs=4, fallback_model=SeasonalNaive(season_length=7))
         fc = sf.forecast(df=df, h=H)
         for c in [c for c in (fc.columns if "unique_id" in fc.columns else fc.reset_index().columns) if c not in ("unique_id", "ds")]:
             out[c] = to_matrix(fc, c)
-    elif GROUP in ("neural", "tft"):
+    elif GROUP == "nhits":
         from neuralforecast import NeuralForecast
         from neuralforecast.losses.pytorch import MAE
         df, _ = long_hist(o, 364, pad=True)
@@ -84,12 +78,8 @@ def run_window(o):
         df = df.merge(ex, on=["unique_id", "ds"], how="left")
         common = dict(h=H, input_size=112, loss=MAE(), futr_exog_list=["promo", "holiday"], scaler_type="robust", start_padding_enabled=True,
                       max_steps=2000, early_stop_patience_steps=5, val_check_steps=100, random_seed=42, devices=1)
-        if GROUP == "neural":
-            from neuralforecast.models import NHITS, TiDE
-            models = [NHITS(windows_batch_size=1024, **common), TiDE(windows_batch_size=1024, **common)]
-        else:
-            from neuralforecast.models import TFT
-            models = [TFT(hidden_size=64, windows_batch_size=512, **common)]
+        from neuralforecast.models import NHITS
+        models = [NHITS(windows_batch_size=1024, **common)]
         nf = NeuralForecast(models=models, freq="D")
         nf.fit(df=df, val_size=H)
         fc = nf.predict(futr_df=futr(o))
@@ -99,7 +89,7 @@ def run_window(o):
     elif GROUP == "chronos":
         import torch
         from chronos import BaseChronosPipeline
-        for name in ("amazon/chronos-bolt-base", "amazon/chronos-bolt-small"):
+        for name in ("amazon/chronos-bolt-base",):
             pipe = BaseChronosPipeline.from_pretrained(name, device_map="cuda", torch_dtype=torch.float32)
             ctx = torch.tensor(fill[:, max(o - 511, 0):o + 1], dtype=torch.float32)
             res = []

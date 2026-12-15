@@ -21,37 +21,19 @@ from . import config as C
 from . import models as M
 
 KEYS = ["store_id", "drug_id", "origin", "sale_date"]
-IN_HOUSE = ["seasonal_naive", "same_weekday_mean4", "smoothing", "lgbm", "blend", "lgbm_reconciled"]
+IN_HOUSE = ["seasonal_naive"]   # the baseline, from `python -m forecast level2`
 # models averaged with equal weights (no weights tuned on the backtest windows)
 MIXES = {"mix_nn2_gru_lgb": ["nn2_raw56_ens", "seq_gru", "lgb_l1_sales"]}
 
 ABOUT = {
     "seasonal_naive": "baseline: same weekday last week",
-    "same_weekday_mean4": "mean of the last 4 same weekdays",
-    "smoothing": "exponential smoothing per series",
-    "lgbm": "LightGBM, mean demand (tweedie)",
-    "blend": "LightGBM + smoothing",
-    "lgbm_reconciled": "LightGBM scaled to chain totals",
-    "lgb_tweedie_sales": "LightGBM, mean sales",
-    "lgb_l1_demand": "LightGBM, median demand",
-    "lgb_l1_sales": "LightGBM, median sales",
-    "lgb_l1_sales_small": "LightGBM, median sales, smaller trees",
-    "lgb_l1_sales_dense": "LightGBM, median sales, weekly training origins",
-    "xgb_median_sales": "XGBoost, median sales",
-    "cat_median_sales": "CatBoost, median sales",
-    "nn_median_sales": "neural net (MLP + embeddings), median sales",
-    "nn_median_sales_s2": "same neural net, another seed",
-    "nn2_raw_ens": "neural net v2: + raw last 28 days, 5 seeds",
-    "nn2_raw56_ens": "neural net v2: + raw last 56 days, 5 seeds",
-    "seq_gru": "GRU sequence model over the last 112 days",
-    "seq_transformer": "Transformer sequence model over the last 112 days",
-    "autoets": "ETS (statsforecast)", "autotheta": "Theta", "crostonsba": "Croston SBA (intermittent)",
-    "tsb": "TSB (intermittent)", "adida": "ADIDA (intermittent)", "imapa": "IMAPA (intermittent)",
-    "autoarima": "ARIMA",
-    "nhits": "N-HiTS (neuralforecast)", "tide": "TiDE", "tft": "Temporal Fusion Transformer",
-    "chronos_bolt_base": "Chronos-Bolt base, pre-trained, zero-shot",
-    "chronos_bolt_small": "Chronos-Bolt small, pre-trained, zero-shot",
-    "mix_nn2_gru_lgb": "equal mix: neural net v2 (56 d) + GRU + LightGBM median",
+    "crostonsba": "classic model for items that often sell 0 (Croston SBA)",
+    "chronos_bolt_base": "pre-trained foundation model, used as is (Chronos-Bolt base)",
+    "nhits": "deep time-series model (N-HiTS)",
+    "lgb_l1_sales": "boosted trees over ~50 clues (LightGBM, median)",
+    "seq_gru": "sequence model over the last 112 days (GRU)",
+    "nn2_raw56_ens": "neural net over the clues + raw last 56 days, 5 seeds",
+    "mix_nn2_gru_lgb": "equal mix: neural net + GRU + LightGBM",
 }
 
 

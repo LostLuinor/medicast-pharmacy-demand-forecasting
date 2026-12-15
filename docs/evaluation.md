@@ -13,50 +13,36 @@ All numbers come from the files in `Forecasting/outputs/`, produced by `python -
 
 ## Model comparison (Level 2)
 
-About 30 models, every one scored on the same 6 windows and the same 921,985 rows
+Six models, one of each kind, picked to be as different from each other as possible, plus the baseline and the
+mix of the best three. All are scored on the same 6 windows and the same 921,985 rows
 (`level2_all_models.csv`, per window in `level2_all_models_by_window.csv`). The range column is blank for models
-that only produced the scored window (no validation month to fit a range on).
+run on the scored window only (no validation month to fit a range on).
 
 | Model | Kind | WAPE | Better than baseline | Bias | Chain-day WAPE | Inside the 80% range |
 |---|---|---|---|---|---|---|
-| **Mix: neural net v2 + GRU + LightGBM (median)** | equal-weight mix | **0.485** | **31.2%** | −13.1% | 0.131 | 80.4% |
-| Neural net v2 (raw last 56 days, 5 seeds) | neural net | 0.486 | 30.9% | −13.7% | 0.137 | 80.2% |
-| Neural net v2 (raw last 28 days, 5 seeds) | neural net | 0.487 | 30.8% | −13.9% | 0.139 | 80.1% |
+| **Mix of the 3 below (equal weights)** | mix | **0.485** | **31.2%** | −13.1% | 0.131 | 80.4% |
+| Neural net v2: clues + raw last 56 days, 5 seeds | neural net | 0.486 | 30.9% | −13.7% | 0.137 | 80.2% |
 | GRU over the last 112 days | sequence model | 0.488 | 30.7% | −12.6% | 0.126 | 80.4% |
-| Transformer over the last 112 days | sequence model | 0.489 | 30.6% | −11.9% | 0.120 | 79.9% |
-| LightGBM, median sales | boosted trees | 0.490 | 30.4% | −13.1% | 0.131 | 80.1% |
-| Neural net v1 (MLP + embeddings) | neural net | 0.490 | 30.3% | −13.7% | 0.138 | 79.9% |
-| XGBoost, median sales | boosted trees | 0.491 | 30.2% | −11.1% | 0.111 | 80.1% |
-| LightGBM, median demand | boosted trees | 0.492 | 30.1% | −9.7% | 0.097 | 80.0% |
-| LightGBM, mean sales | boosted trees | 0.498 | 29.2% | −1.7% | **0.036** | 79.8% |
-| LightGBM, mean demand (first Level 2 model) | boosted trees | 0.508 | 27.9% | +2.9% | 0.040 | 79.9% |
-| Blend LightGBM + smoothing | mix | 0.508 | 27.8% | +2.6% | 0.038 | 79.8% |
-| N-HiTS | deep time series | 0.524 | 25.5% | −13.1% | 0.150 | – |
-| Chronos-Bolt base (pre-trained, no training on our data) | foundation model | 0.524 | 25.5% | −10.9% | 0.140 | – |
-| TiDE | deep time series | 0.538 | 23.6% | −11.1% | 0.140 | – |
-| Temporal Fusion Transformer | deep time series | 0.541 | 23.2% | −13.9% | 0.187 | – |
-| CatBoost, median sales | boosted trees | 0.544 | 22.7% | −29.0% | 0.290 | 79.8% |
-| Average of last 4 same weekdays | rule | 0.567 | 19.4% | −2.7% | 0.086 | 80.1% |
-| Croston SBA | classic, intermittent | 0.568 | 19.3% | −1.9% | 0.126 | – |
-| Theta | classic | 0.577 | 18.0% | +4.3% | 0.067 | – |
-| Smoothing (per series) | classic | 0.578 | 17.9% | −2.4% | 0.086 | 80.3% |
-| ETS | classic | 0.600 | 14.8% | +10.7% | 0.114 | – |
+| LightGBM over ~50 clues, median | boosted trees | 0.490 | 30.4% | −13.1% | 0.131 | 80.1% |
+| N-HiTS | deep time-series model | 0.524 | 25.5% | −13.1% | 0.150 | – |
+| Chronos-Bolt base, used as is (no training on our data) | pre-trained foundation model | 0.524 | 25.5% | −10.9% | 0.140 | – |
+| Croston SBA | classic, for items that often sell 0 | 0.568 | 19.3% | −1.9% | 0.126 | – |
 | Same day last week (**baseline**) | rule | 0.704 | – | −1.7% | 0.088 | 79.7% |
 
-ADIDA, IMAPA and TSB (0.590–0.591) and a smaller LightGBM (0.494) are in the CSV too.
+The mix is the best model in **all 6 windows** (0.465–0.498; baseline 0.681–0.743).
 
 **What this shows**
 - **Aim at the median.** WAPE is lowest when the forecast is the middle value, not the average. Switching the
   same LightGBM from average to median took it from 0.508 to 0.490: the biggest single gain.
-- **More complex models help a little.** Neural nets and sequence models (GRU, Transformer) reach 0.486–0.489.
-  Mixing three different kinds gives 0.485. Beyond that, mixes stay at 0.4845–0.485: we have hit a ceiling.
-- **Clues beat history-only models.** N-HiTS, TiDE, TFT, Chronos and the classic models only see each series'
-  own sales. They do not know the store, the medicine's behaviour elsewhere, or stock-outs, and land at 0.52–0.60.
+- **More complex models help a little.** The neural net and the GRU reach 0.486–0.488. Mixing three different
+  kinds gives 0.485. We also tried XGBoost, CatBoost, a Transformer, TiDE, TFT, ETS, Theta, ARIMA and more
+  LightGBM settings: none beat these, and adding them to the mix stayed at 0.4845–0.485, so we kept six.
+- **Clues beat history-only models.** N-HiTS, Chronos and Croston only see each series' own sales. They do not know the store, the medicine's behaviour elsewhere, or stock-outs, and land at 0.52–0.57.
 - **The best possible score is about 0.42.** The data generator kept the true expected demand; forecasting it
   exactly still scores 0.422 because daily sales are partly luck. The best mix closes 78% of the gap between
   the baseline (0.704) and that floor.
 - **Median forecasts run low in total (bias about −13%)**, so their chain totals are poor (0.13). For chain totals
-  and reorder quantities an average forecast is better (LightGBM mean sales: 0.036). Level 3 uses both.
+  and reorder quantities an average forecast is better (LightGBM aimed at the average: 0.036–0.040). Level 3 uses both.
 - LightGBM beats the baseline in **all 6 months**; error barely grows with distance (0.506 on day 1, 0.495 on day 28).
 
 ## Does each idea help?

@@ -17,8 +17,8 @@ Run from this folder.
 |---|---|---|
 | `python -m forecast baseline` | Scores the simple guess (Level 1). Add `--source db` to read sales from the database. | seconds |
 | `python -m forecast level2` | Trains and scores the in-house models on the 6 past test months | ~13 min |
-| `python models/backtest_models.py <variant>` | Runs one more model on the same 6 months (LightGBM / XGBoost / CatBoost / neural net / GRU / Transformer variants). The neural ones need a GPU: we ran them on Kaggle. | 10 min–3 h |
-| `python models/ts_models.py <group>` | Runs classic and deep time-series models: `stats`, `arima`, `neural` (N-HiTS, TiDE), `tft`, `chronos` | 10 min–2 h |
+| `python models/backtest_models.py <variant>` | Runs one Level 2 model on the same 6 months: `lgb_l1_sales` (LightGBM), `nn2_raw56_ens` (neural net), `seq_gru` (GRU). The neural ones need a GPU: we ran them on Kaggle. | 10 min–2 h |
+| `python models/ts_models.py <group>` | Runs a time-series model: `croston`, `nhits` (N-HiTS), `chronos` (Chronos-Bolt) | 10 min–1 h |
 | `python -m forecast compare` | Puts every model in one table: `outputs/level2_all_models.csv` | ~2 min |
 | `python -m forecast ablation` | Checks whether treating stock-outs as missing demand helps | ~9 min |
 | `python -m forecast predict` | Trains on all history and writes the forecast for the sealed month: `predictions/test_predictions.csv` | ~3 min |
@@ -35,11 +35,11 @@ Run from this folder.
    same weekday in recent weeks, last year, holidays, planned promotions and price, illness activity
    in the region, how the medicine sells at other stores, and stock-outs. A day the store had **no stock**
    is treated as "unknown demand", not "zero demand".
-2. **Models.** About 30, from simple rules to neural networks (full list below). The main kinds:
-   - **Boosted trees** (LightGBM, XGBoost, CatBoost): one model that learns from all stores and medicines together.
-   - **Neural networks**: an MLP over the clues, plus a GRU and a Transformer that read the raw last 112 days.
-   - **Classic time-series models** (ETS, Theta, Croston, ARIMA) and **deep time-series models** (N-HiTS, TiDE,
-     TFT, and the pre-trained Chronos), one forecast per series from its own history.
+2. **Models.** Six, one of each kind, chosen to be as different as possible:
+   - **LightGBM** (boosted trees): one model that learns from all stores and medicines together.
+   - **Neural net**: the clues plus the raw last 56 days. **GRU**: reads the raw last 112 days as a sequence.
+   - **N-HiTS** (deep time series), **Chronos-Bolt** (pre-trained, used as is) and **Croston** (classic, for items
+     that often sell 0): one forecast per series from its own history.
    - Each can aim at the **average** or the **middle (median)** day. WAPE rewards the median, so the best scores
      come from median models; totals and ordering need the average.
 3. **Range.** We check how far real sales fell from our guesses in the 4 weeks before the forecast date,
@@ -54,20 +54,17 @@ scrambles all later data and confirms the clues don't change.
 
 ## Results on 6 past months (June–November 2025)
 
-Top of `outputs/level2_all_models.csv` (all models, same windows, same scoring):
+From `outputs/level2_all_models.csv` (same windows, same scoring):
 
 | Model | WAPE (lower is better) | Better than baseline | Actual sales inside the range |
 |---|---|---|---|
-| **Mix: neural net v2 + GRU + LightGBM (median)** | **0.485** | **31.2%** | **80.4%** |
-| Neural net v2 (raw last 56 days, 5 seeds) | 0.486 | 30.9% | 80.2% |
+| **Mix: neural net + GRU + LightGBM** | **0.485** | **31.2%** | **80.4%** |
+| Neural net (clues + raw last 56 days) | 0.486 | 30.9% | 80.2% |
 | GRU sequence model | 0.488 | 30.7% | 80.4% |
-| Transformer sequence model | 0.489 | 30.6% | 79.9% |
-| LightGBM, median sales | 0.490 | 30.4% | 80.1% |
-| XGBoost, median sales | 0.491 | 30.2% | 80.1% |
-| LightGBM, mean demand (the first Level 2 model) | 0.508 | 27.9% | 79.9% |
-| N-HiTS / Chronos-Bolt (zero-shot) | 0.524 | 25.5% | – |
-| Average of last 4 same weekdays | 0.567 | 19.4% | 80.1% |
-| Croston SBA / Theta / ETS | 0.57–0.60 | 15–19% | – |
+| LightGBM, median | 0.490 | 30.4% | 80.1% |
+| N-HiTS | 0.524 | 25.5% | – |
+| Chronos-Bolt (pre-trained, used as is) | 0.524 | 25.5% | – |
+| Croston SBA | 0.568 | 19.3% | – |
 | Same day last week (**baseline**) | 0.704 | – | 79.7% |
 
 Where it is weak, why, and the other checks: [docs/evaluation.md](../docs/evaluation.md).
@@ -96,7 +93,7 @@ Database settings come from `../app/backend/.env`.
 | `forecast/models.py` | LightGBM, smoothing, blend, low–high ranges |
 | `forecast/evaluate.py` | The backtest on 6 past months (in-house models) |
 | `forecast/compare.py` | The Level 2 table across every model |
-| `models/` | The other models (trees, neural nets, time-series models), run on Kaggle |
+| `models/` | The Level 2 models (LightGBM, neural net, GRU, N-HiTS, Chronos, Croston), run on Kaggle |
 | `forecast/ablation.py` | Stock-out experiment |
 | `forecast/reconcile.py` | Chain totals |
 | `forecast/flags.py` | "Don't trust" warnings |

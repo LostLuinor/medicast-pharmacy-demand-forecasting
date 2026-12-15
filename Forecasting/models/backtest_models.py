@@ -5,7 +5,7 @@
 Writes outputs/backtest/<variant>.parquet (store_id, drug_id, origin, sale_date, part, y, target_censored, forecast):
 part="test" is the 28-day window being scored, part="val" the 28 days before it (used to fit the 80% range).
 The neural / sequence variants need a GPU; they were run on Kaggle (the script finds the data under
-/kaggle/input there and writes to /kaggle/working). Variants are listed in VARIANTS at the bottom.
+/kaggle/input there and writes to /kaggle/working). Variants: lgb_l1_sales, nn2_raw56_ens, seq_gru (see VARIANTS at the bottom).
 """
 import glob, json, os, sys, time
 import numpy as np, pandas as pd
@@ -38,33 +38,6 @@ def lgb_variant(params, with_stockouts):
         return te, val, model.best_iteration
     return run
 
-def cat_variant(with_stockouts):
-    def run(p, o):
-        from catboost import CatBoostRegressor
-        tr_o, val_o = M.training_origins(p, o)
-        tr, val, te = F.build_many(p, tr_o), F.build(p, val_o), F.build(p, o)
-        feats = F.feature_columns(tr)
-        cats = [c for c in feats if str(tr[c].dtype) == "category"]
-        def X(df):
-            x = df[feats].copy()
-            for c in cats: x[c] = x[c].astype(str)
-            return x
-        kt, kv = keep_rows(tr, with_stockouts), keep_rows(val, with_stockouts)
-        common = dict(iterations=4000, learning_rate=0.08, depth=8, loss_function="Quantile:alpha=0.5",
-                      od_type="Iter", od_wait=150, random_seed=42, verbose=500)
-        try:
-            m = CatBoostRegressor(task_type="GPU", **common)
-            m.fit(X(tr[kt]), tr.y[kt], cat_features=cats, eval_set=(X(val[kv]), val.y[kv]))
-        except Exception as e:
-            print("GPU failed, CPU instead:", e, flush=True)
-            m = CatBoostRegressor(thread_count=4, **common)
-            m.fit(X(tr[kt]), tr.y[kt], cat_features=cats, eval_set=(X(val[kv]), val.y[kv]))
-        te["pred"] = np.maximum(m.predict(X(te)), 0)
-        val["pred"] = np.maximum(m.predict(X(val)), 0)
-        return te, val, m.get_best_iteration()
-    return run
-
-
 def _tables(p, o, step=None):
     if step:
         first = p.day(M.FIRST_TRAIN_ORIGIN); val_o = o - C.HORIZON
@@ -72,109 +45,6 @@ def _tables(p, o, step=None):
     else:
         tr_o, val_o = M.training_origins(p, o)
     return F.build_many(p, tr_o), F.build(p, val_o), F.build(p, o)
-
-def lgb_dense_variant():
-    def run(p, o):
-        import lightgbm as lgb
-        tr, val, te = _tables(p, o, step=7)
-        feats = F.feature_columns(tr)
-        P = dict(M.LGB_PARAMS); P.pop("tweedie_variance_power", None); P.update(objective="l1", learning_rate=0.03)
-        kt, kv = tr.y.notna(), val.y.notna()
-        m = lgb.train(P, lgb.Dataset(tr.loc[kt, feats], tr.y[kt]), 6000,
-                      valid_sets=[lgb.Dataset(val.loc[kv, feats], val.y[kv])],
-                      callbacks=[lgb.early_stopping(150, verbose=False)])
-        te["pred"] = np.maximum(m.predict(te[feats], num_iteration=m.best_iteration), 0)
-        val["pred"] = np.maximum(m.predict(val[feats], num_iteration=m.best_iteration), 0)
-        return te, val, m.best_iteration
-    return run
-
-def xgb_variant():
-    def run(p, o):
-        import xgboost as xgb
-        tr, val, te = _tables(p, o)
-        feats = F.feature_columns(tr)
-        kt, kv = tr.y.notna(), val.y.notna()
-        dt = xgb.DMatrix(tr.loc[kt, feats], tr.y[kt], enable_categorical=True)
-        dv = xgb.DMatrix(val.loc[kv, feats], val.y[kv], enable_categorical=True)
-        prm = dict(objective="reg:absoluteerror", eta=0.05, max_depth=9, min_child_weight=50, subsample=0.8,
-                   colsample_bytree=0.8, tree_method="hist", device="cuda", max_cat_to_onehot=1, seed=42)
-        try:
-            m = xgb.train(prm, dt, 5000, evals=[(dv, "val")], early_stopping_rounds=150, verbose_eval=500)
-        except Exception as e:
-            print("GPU failed, CPU instead:", e, flush=True)
-            prm.update(device="cpu", nthread=4)
-            m = xgb.train(prm, dt, 5000, evals=[(dv, "val")], early_stopping_rounds=150, verbose_eval=500)
-        rng = (0, m.best_iteration + 1)
-        te["pred"] = np.maximum(m.predict(xgb.DMatrix(te[feats], enable_categorical=True), iteration_range=rng), 0)
-        val["pred"] = np.maximum(m.predict(xgb.DMatrix(val[feats], enable_categorical=True), iteration_range=rng), 0)
-        return te, val, m.best_iteration
-    return run
-
-def nn_variant(seed=42):
-    """Neural net: embeddings for store, drug and the categorical clues + the numeric clues.
-    Output = series level x positive multiplier; trained on absolute error (median) of actual sales."""
-    def run(p, o):
-        import torch, torch.nn as nn
-        dev = "cuda" if torch.cuda.is_available() else "cpu"
-        torch.manual_seed(seed); np.random.seed(seed)
-        tr, val, te = _tables(p, o)
-        feats = F.feature_columns(tr)
-        cats = ["store_id", "drug_id"] + [c for c in feats if str(tr[c].dtype) == "category"]
-        nums = [c for c in feats if c not in cats]
-        vocab = {c: {v: i + 1 for i, v in enumerate(sorted(pd.concat([tr[c], val[c], te[c]]).astype(str).unique()))} for c in cats}
-        def level(df):
-            l = df["mean_28"].to_numpy(np.float32)
-            for alt in ("mean_91", "drug_level_scaled_to_store", "drug_mean_28_all_stores"):
-                if alt in df: l = np.where(np.isnan(l), df[alt].to_numpy(np.float32), l)
-            return np.nan_to_num(l, nan=1.0) + 0.1
-        def numx(df):
-            x = df[nums].to_numpy(np.float32)
-            return np.sign(x) * np.log1p(np.abs(x))
-        xt = numx(tr); mu = np.nanmean(xt, 0); sd = np.nanstd(xt, 0) + 1e-3
-        def tens(df):
-            x = (numx(df) - mu) / sd
-            x = np.concatenate([np.nan_to_num(x), np.isnan(x).astype(np.float32)], 1)
-            c = np.stack([df[k].astype(str).map(vocab[k]).fillna(0).to_numpy(np.int64) for k in cats], 1)
-            return torch.tensor(x), torch.tensor(c), torch.tensor(level(df)), torch.tensor(df.y.fillna(-1).to_numpy(np.float32))
-        class Net(nn.Module):
-            def __init__(s, nx):
-                super().__init__()
-                s.emb = nn.ModuleList([nn.Embedding(len(vocab[k]) + 1, min(32, len(vocab[k]) // 2 + 2)) for k in cats])
-                d = nx + sum(e.embedding_dim for e in s.emb)
-                s.mlp = nn.Sequential(nn.Linear(d, 512), nn.SiLU(), nn.Dropout(0.1), nn.Linear(512, 256), nn.SiLU(),
-                                      nn.Dropout(0.1), nn.Linear(256, 128), nn.SiLU(), nn.Linear(128, 1))
-            def forward(s, x, c, l):
-                z = torch.cat([x] + [e(c[:, i]) for i, e in enumerate(s.emb)], 1)
-                return l * nn.functional.softplus(s.mlp(z).squeeze(1))
-        T, V, E = tens(tr), tens(val), tens(te)
-        net = Net(T[0].shape[1]).to(dev)
-        opt = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=1e-5)
-        def predict(D):
-            net.eval(); out = []
-            with torch.no_grad():
-                for i in range(0, len(D[0]), 65536):
-                    out.append(net(*(t[i:i + 65536].to(dev) for t in D[:3])).cpu())
-            net.train(); return torch.cat(out).numpy()
-        keep = T[3] >= 0; T = tuple(t[keep] for t in T)
-        best, best_state, bad, n = 9e9, None, 0, len(T[0])
-        for ep in range(40):
-            perm = torch.randperm(n)
-            for g in opt.param_groups: g["lr"] = 2e-3 * (0.85 ** ep)
-            for i in range(0, n, 4096):
-                b = perm[i:i + 4096]; x, c, l, y = (t[b].to(dev) for t in T)
-                loss = (net(x, c, l) - y).abs().mean()
-                opt.zero_grad(); loss.backward(); opt.step()
-            pv = predict(V); yv = V[3].numpy(); m = yv >= 0
-            w = np.abs(pv[m] - yv[m]).sum() / yv[m].sum()
-            print(f"  epoch {ep} val WAPE {w:.4f}", flush=True)
-            if w < best - 1e-4: best, bad, best_state = w, 0, {k: v.clone() for k, v in net.state_dict().items()}
-            else:
-                bad += 1
-                if bad >= 4: break
-        net.load_state_dict(best_state)
-        te["pred"] = predict(E); val["pred"] = predict(V)
-        return te, val, ep
-    return run
 
 def seq_variant(arch="gru", seed=42, L=112):
     """Sequence model: reads the last L days of raw daily sales (plus stock-out, open, promo, price, holiday and
@@ -378,19 +248,9 @@ def nn2_variant(seeds=(1, 2, 3, 4, 5), step=7, raw=28, width=1024, patience=6):
     return run
 
 VARIANTS = {
-    "nn2_raw_ens": nn2_variant(),
-    "nn2_raw56_ens": nn2_variant(seeds=(6, 7, 8, 9, 10), raw=56),
-    "seq_gru": seq_variant("gru"),
-    "seq_transformer": seq_variant("transformer"),
-    "lgb_l1_sales_small": lgb_variant({"objective": "l1", "num_leaves": 63, "min_data_in_leaf": 500, "feature_fraction": 0.6, "learning_rate": 0.03}, True),
-    "nn_median_sales": nn_variant(),
-    "nn_median_sales_s2": nn_variant(7),
-    "xgb_median_sales": xgb_variant(),
-    "lgb_l1_sales_dense": lgb_dense_variant(),
-    "lgb_l1_demand": lgb_variant({"objective": "l1"}, False),
-    "lgb_l1_sales": lgb_variant({"objective": "l1"}, True),
-    "lgb_tweedie_sales": lgb_variant({"objective": "tweedie"}, True),
-    "cat_median_sales": cat_variant(True),
+    "lgb_l1_sales": lgb_variant({"objective": "l1"}, True),                  # boosted trees, median sales
+    "nn2_raw56_ens": nn2_variant(seeds=(6, 7, 8, 9, 10), raw=56),             # neural net + raw last 56 days
+    "seq_gru": seq_variant("gru"),                                           # sequence model over 112 days
 }
 
 p = data.load_panel()

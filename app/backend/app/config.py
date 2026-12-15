@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # Shared password for the synthetic seed users (local development only).
     seed_user_password: str | None = None
     dataset_dir: Path = Path(
-        "../../ProcessedDataset/dataset/indian-pharmacy-demand-and-stockout-forecasting/processed"
+        "../../Datasets/ProcessedDataset/dataset/indian-pharmacy-demand-and-stockout-forecasting/processed"
     )
 
     # ---- API ----

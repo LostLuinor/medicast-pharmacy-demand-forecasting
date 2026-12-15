@@ -1,10 +1,27 @@
-numpy==2.4.6
-pandas==2.3.3
-pyarrow==19.0.1
-scipy==1.17.1
-lightgbm==4.7.0
+# Python 3.12. CPU-only torch:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scipy==1.18.1
 psycopg[binary]==3.3.10
+# Level 2 models, API and tests
+lightgbm==4.7.0
 fastapi==0.136.3
 uvicorn==0.48.0
 httpx==0.29.0
 pytest==9.1.1
+# probabilistic models (forecast/probabilistic/)
+glum==3.5.0
+tabmat==4.3.2
+torch==2.15.0+cpu
+pytorch-lightning==2.6.6
+neuralforecast==3.4.1
+chronos-forecasting==3.0.0
+transformers==5.27.1
+# notebooks
+matplotlib==3.11.2
+jupyter==1.1.1
+ipykernel==7.4.0
+nbformat==5.11.1
+nbconvert==7.18.0

@@ -1,6 +1,6 @@
 # Evaluation and error analysis
 
-All numbers come from the files in `Forecasting/outputs/`, produced by `python -m forecast level2`,
+All numbers come from the files in `Forecasting/outputs/level2/`, produced by `python -m forecast level2`,
 `python -m forecast compare` (every model, `level2_all_models.csv`) and `python -m forecast ablation`.
 
 ## How we test

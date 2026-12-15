@@ -1,0 +1,44 @@
+effect,where,multiplier
+weekday (vs the store type's average day),chain Mon,1.0434579189984294
+weekday (vs the store type's average day),chain Tue,0.9978609086018021
+weekday (vs the store type's average day),chain Wed,0.9870970992485278
+weekday (vs the store type's average day),chain Thu,0.9863884782367456
+weekday (vs the store type's average day),chain Fri,1.0022756638575718
+weekday (vs the store type's average day),chain Sat,1.072746145650865
+weekday (vs the store type's average day),chain Sun,0.9174090851216109
+weekday (vs the store type's average day),govt_generic Mon,1.1391422244671632
+weekday (vs the store type's average day),govt_generic Tue,0.9968917204596398
+weekday (vs the store type's average day),govt_generic Wed,0.9548613026649295
+weekday (vs the store type's average day),govt_generic Thu,0.944418083064495
+weekday (vs the store type's average day),govt_generic Fri,0.9710544601605537
+weekday (vs the store type's average day),govt_generic Sat,0.9984963336869728
+weekday (vs the store type's average day),govt_generic Sun,1.0071158053276088
+weekday (vs the store type's average day),hospital Mon,1.2313210007439555
+weekday (vs the store type's average day),hospital Tue,1.1571012244185237
+weekday (vs the store type's average day),hospital Wed,1.091543443319635
+weekday (vs the store type's average day),hospital Thu,1.0628377056220637
+weekday (vs the store type's average day),hospital Fri,1.0652307904641332
+weekday (vs the store type's average day),hospital Sat,0.8571478683529129
+weekday (vs the store type's average day),hospital Sun,0.6625976955500231
+weekday (vs the store type's average day),independent Mon,1.0567354474831032
+weekday (vs the store type's average day),independent Tue,1.0043524608177499
+weekday (vs the store type's average day),independent Wed,1.0066892949458888
+weekday (vs the store type's average day),independent Thu,0.9803471700813849
+weekday (vs the store type's average day),independent Fri,1.0195403513103987
+weekday (vs the store type's average day),independent Sat,1.0692544620926099
+weekday (vs the store type's average day),independent Sun,0.8757632889836657
+holiday,chain,0.6454689581672644
+holiday,govt_generic,1.0
+holiday,hospital,0.6177619738128277
+holiday,independent,0.6369568666341374
+day before a holiday,chain,1.1379196670610963
+day before a holiday,govt_generic,1.1147898095543936
+day before a holiday,hospital,1.1243596995813732
+day before a holiday,independent,1.1374141043107342
+each other holiday in the same week,chain,1.0643659621198425
+each other holiday in the same week,govt_generic,1.1724079993389434
+each other holiday in the same week,hospital,1.041872294126586
+each other holiday in the same week,independent,1.1003877654308218
+promotion day,all,1.4292933514435726
+7 days after a promotion,all,0.8943267047840516
+price 10% below usual,all,0.9907899451885779

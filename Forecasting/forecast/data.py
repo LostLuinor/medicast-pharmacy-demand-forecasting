@@ -8,6 +8,7 @@ Each series (one store + one drug) is a row; each day is a column.
 """
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import dataclass
 
@@ -33,9 +34,40 @@ class Panel:
     illness_weeks: pd.DatetimeIndex
     stores: pd.DataFrame
     drugs: pd.DataFrame
+    close: np.ndarray | None = None       # (S, T) closing stock
+    soldout: np.ndarray | None = None     # (S, T) sold out during the day: demand was at least y (right-censored)
+    ill_cube: np.ndarray | None = None    # (regions, diseases, weeks) raw severity
+    resp: np.ndarray | None = None        # (S, diseases) 1 where the series' drug responds to the disease
+    r_idx: np.ndarray | None = None       # (S,) region index of each series into ill_cube
+    origin: int | None = None             # set by as_of(): the last day whose outcomes are visible
 
     def day(self, ts) -> int:
         return int(self.days.get_loc(pd.Timestamp(ts)))
+
+    def as_of(self, o: int) -> "Panel":
+        """A copy that only shows what was known at the end of day o.
+
+        Outcomes after o (sales, stock, stock-outs, open/closed) are blanked. Illness weeks that were not yet
+        published (see illness.known_week) are blanked. Planned inputs stay: which series are stocked,
+        price, promo flag and holidays. Models receive this copy, so they cannot see the future.
+        """
+        from .illness import known_week
+        T = len(self.days)
+        fut = np.arange(T) > o
+        q = copy.copy(self)
+        q.y = np.where(fut, np.nan, self.y).astype(np.float32)
+        q.demand = np.where(fut, np.nan, self.demand).astype(np.float32)
+        q.close = np.where(fut, np.nan, self.close).astype(np.float32)
+        q.cens = self.cens & ~fut
+        q.soldout = self.soldout & ~fut
+        q.open_ = self.open_ | fut                        # closures after o are unknown
+        wk = known_week(self, o)
+        q.illness = self.illness.copy()
+        q.illness[:, wk + 1:] = np.nan
+        q.ill_cube = self.ill_cube.copy()
+        q.ill_cube[:, :, wk + 1:] = np.nan
+        q.origin = o
+        return q
 
 
 def load_splits() -> dict:
@@ -116,5 +148,23 @@ def load_panel(include_test_inputs: bool = True, source: str = "files") -> Panel
     n_resp = resp.sum(1, keepdims=True)
     illness = np.where(n_resp > 0, np.einsum("sd,sdw->sw", resp, cube[r_idx]) / np.maximum(n_resp, 1), np.nan)
 
+    soldout = has_y & open_ & (close == 0) & (y > 0)
     return Panel(series, days, y, exists, open_, cens, demand, price, promo, holiday,
-                 illness.astype(np.float32), weeks, stores, drugs)
+                 illness.astype(np.float32), weeks, stores, drugs,
+                 close=close, soldout=soldout, ill_cube=cube, resp=resp, r_idx=r_idx)
+
+
+def series_regime(p: Panel, o: int) -> np.ndarray:
+    """'launch', 'intermittent' or 'regular' per series, from what is known at day o.
+
+    launch: the drug launched on or after 2024-06-01 (the launch date is a published attribute).
+    intermittent: more than 30% zero-demand days in the last 182 days, or under 1 unit a day.
+    """
+    launch = (p.series.launch_date >= "2024-06-01").to_numpy()
+    w = p.demand[:, max(o - 181, 0):o + 1]
+    with np.errstate(all="ignore"):
+        n = (~np.isnan(w)).sum(1)
+        zero = np.where(n > 0, np.nansum(w == 0, 1) / np.maximum(n, 1), np.nan)
+        mean = np.where(n > 0, np.nansum(w, 1) / np.maximum(n, 1), np.nan)
+    inter = (zero > 0.3) | (mean < 1)
+    return np.where(launch, "launch", np.where(inter, "intermittent", "regular"))

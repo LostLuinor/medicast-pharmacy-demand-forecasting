@@ -3,7 +3,7 @@
 predict: trains on all history up to the last history day (2025-11-30) and writes
          predictions/test_predictions.csv: one row per store, drug and day of the sealed window.
 score:   compares that file with the sealed actuals. The actuals are not in git: recreate them with the data
-         generator (ProcessedDataset/code: python -m datagen all) and point FORECAST_SEALED_DIR at its sealed/ folder.
+         generator (Datasets/ProcessedDataset/code: python -m datagen all) and point FORECAST_SEALED_DIR at its sealed/ folder.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ CANDIDATES = ("lgbm", "blend", "lgbm_reconciled")
 
 def chosen_model() -> str:
     """The candidate with the lowest WAPE on the 6 backtest windows (never chosen on the test window)."""
-    f = C.OUT / "level2_comparison.csv"
+    f = C.OUT_LEVEL2 / "level2_comparison.csv"
     if not f.exists():
         return "lgbm"
     t = pd.read_csv(f)
@@ -82,6 +82,6 @@ def score(sealed_dir: str | None = None) -> pd.DataFrame:
                      "model WAPE": round(M.wape(d.units_sold, d.forecast), 4),
                      "inside bounds": round(float(((d.units_sold >= d.low) & (d.units_sold <= d.high)).mean()), 4)})
     out = pd.DataFrame(rows)
-    out.to_csv(C.OUT / "test_score.csv", index=False)
+    out.to_csv(C.OUT_LEVEL2 / "test_score.csv", index=False)
     log.info("sealed test score:\n%s", out.to_string(index=False))
     return out

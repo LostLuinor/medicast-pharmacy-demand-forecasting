@@ -62,12 +62,12 @@ def run(source: str = "files") -> pd.DataFrame:
     splits = load_splits()
     methods = {"seasonal_naive": seasonal_naive, "same_weekday_mean4": same_weekday_mean4}
     summary, preds = backtest(p, splits["backtest"], methods)
-    C.OUT.mkdir(parents=True, exist_ok=True)
-    summary.to_csv(C.OUT / "baseline_backtest.csv", index=False)
-    preds.to_parquet(C.OUT / "baseline_predictions.parquet", index=False)
-    (C.OUT / "baseline_backtest.json").write_text(json.dumps(summary.to_dict("records"), indent=2))
+    C.OUT_BASELINE.mkdir(parents=True, exist_ok=True)
+    summary.to_csv(C.OUT_BASELINE / "baseline_backtest.csv", index=False)
+    preds.to_parquet(C.OUT_BASELINE / "baseline_predictions.parquet", index=False)
+    (C.OUT_BASELINE / "baseline_backtest.json").write_text(json.dumps(summary.to_dict("records"), indent=2))
     by_h = pd.DataFrame({n: preds.groupby("h").apply(lambda d, n=n: wape(d.actual, d[n]), include_groups=False)
                          for n in methods}).round(4)
-    by_h.to_csv(C.OUT / "baseline_wape_by_forecast_day.csv")   # Level 1 output: WAPE by forecast day
+    by_h.to_csv(C.OUT_BASELINE / "baseline_wape_by_forecast_day.csv")   # Level 1 output: WAPE by forecast day
     log.info("baseline WAPE by window:\n%s", summary.to_string(index=False))
     return summary

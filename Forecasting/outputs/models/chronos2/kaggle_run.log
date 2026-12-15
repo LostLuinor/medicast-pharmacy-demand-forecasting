@@ -1,0 +1,57 @@
+[{"stream_name":"stderr","time":6.361091387,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":6.361132242,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":6.668504147,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":6.668529707,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":8.509771913,"data":"[NbConvertApp] Converting notebook /kaggle/working/03_chronos2.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":9.395112404,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.395147619,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.395153111,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.395157702,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.00025199,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.000279845,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.000286254,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.000293227,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":53.34036167,"data":"HTTP Request: GET https://huggingface.co/api/agent-harnesses \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":53.402744745,"data":"HTTP Request: HEAD https://huggingface.co/amazon/chronos-2/resolve/main/adapter_config.json \"HTTP/1.1 404 Not Found\"\n"}
+,{"stream_name":"stderr","time":53.404958065,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":53.469446244,"data":"HTTP Request: GET https://huggingface.co/api/models/amazon/chronos-2 \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":53.535114256,"data":"HTTP Request: HEAD https://huggingface.co/amazon/chronos-2/resolve/29ec3766d36d6f73f0696f85560a422f50e8498c/config.json \"HTTP/1.1 307 Temporary Redirect\"\n"}
+,{"stream_name":"stderr","time":53.551394917,"data":"HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/amazon/chronos-2/29ec3766d36d6f73f0696f85560a422f50e8498c/config.json?%2Famazon%2Fchronos-2%2Fresolve%2F29ec3766d36d6f73f0696f85560a422f50e8498c%2Fconfig.json=\u0026etag=%22f3207394965100a2aa18820b87da3d2bbad3b1f0%22 \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":53.568571652,"data":"HTTP Request: GET https://huggingface.co/api/resolve-cache/models/amazon/chronos-2/29ec3766d36d6f73f0696f85560a422f50e8498c/config.json?%2Famazon%2Fchronos-2%2Fresolve%2F29ec3766d36d6f73f0696f85560a422f50e8498c%2Fconfig.json=\u0026etag=%22f3207394965100a2aa18820b87da3d2bbad3b1f0%22 \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":53.645505684,"data":"HTTP Request: GET https://huggingface.co/api/models/amazon/chronos-2/revision/main \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":53.713598653,"data":"HTTP Request: HEAD https://huggingface.co/amazon/chronos-2/resolve/29ec3766d36d6f73f0696f85560a422f50e8498c/model.safetensors \"HTTP/1.1 302 Found\"\n"}
+,{"stream_name":"stderr","time":53.83581264,"data":"HTTP Request: GET https://huggingface.co/api/models/amazon/chronos-2/xet-read-token/29ec3766d36d6f73f0696f85560a422f50e8498c \"HTTP/1.1 200 OK\"\n"}
+,{"stream_name":"stderr","time":148.806502008,"data":"chronos2 2025-11-02: 5543 series, 153 cold-start (91s)\n"}
+,{"stream_name":"stderr","time":148.946219305,"data":"chronos2 origin 2025-11-02: WAPE 0.4967 (91s)\n"}
+,{"stream_name":"stderr","time":253.375444772,"data":"chronos2 2025-06-15: 5414 series, 282 cold-start (104s)\n"}
+,{"stream_name":"stderr","time":253.516043599,"data":"chronos2 origin 2025-06-15: WAPE 0.5104 (105s)\n"}
+,{"stream_name":"stderr","time":359.433924021,"data":"chronos2 2025-07-13: 5435 series, 261 cold-start (106s)\n"}
+,{"stream_name":"stderr","time":359.573692285,"data":"chronos2 origin 2025-07-13: WAPE 0.5149 (106s)\n"}
+,{"stream_name":"stderr","time":466.407870499,"data":"chronos2 2025-08-10: 5450 series, 246 cold-start (107s)\n"}
+,{"stream_name":"stderr","time":466.548546083,"data":"chronos2 origin 2025-08-10: WAPE 0.5287 (107s)\n"}
+,{"stream_name":"stderr","time":573.427546809,"data":"chronos2 2025-09-07: 5475 series, 221 cold-start (107s)\n"}
+,{"stream_name":"stderr","time":573.568096924,"data":"chronos2 origin 2025-09-07: WAPE 0.5219 (107s)\n"}
+,{"stream_name":"stderr","time":681.519860324,"data":"chronos2 2025-10-05: 5509 series, 187 cold-start (108s)\n"}
+,{"stream_name":"stderr","time":681.661913837,"data":"chronos2 origin 2025-10-05: WAPE 0.5079 (108s)\n"}
+,{"stream_name":"stderr","time":785.874485688,"data":"chronos2 2024-12-01: 5327 series, 369 cold-start (104s)\n"}
+,{"stream_name":"stderr","time":786.015995482,"data":"chronos2 origin 2024-12-01: WAPE 0.5003 (104s)\n"}
+,{"stream_name":"stderr","time":786.268268387,"data":"seasonal_naive origin 2025-06-15: WAPE 0.6813 (0s)\n"}
+,{"stream_name":"stderr","time":786.423963962,"data":"seasonal_naive origin 2025-07-13: WAPE 0.6881 (0s)\n"}
+,{"stream_name":"stderr","time":786.581721757,"data":"seasonal_naive origin 2025-08-10: WAPE 0.6982 (0s)\n"}
+,{"stream_name":"stderr","time":786.737824137,"data":"seasonal_naive origin 2025-09-07: WAPE 0.7139 (0s)\n"}
+,{"stream_name":"stderr","time":786.896866505,"data":"seasonal_naive origin 2025-10-05: WAPE 0.7430 (0s)\n"}
+,{"stream_name":"stderr","time":787.051927619,"data":"seasonal_naive origin 2025-11-02: WAPE 0.6911 (0s)\n"}
+,{"stream_name":"stderr","time":787.207548819,"data":"seasonal_naive origin 2024-12-01: WAPE 0.6963 (0s)\n"}
+,{"stream_name":"stderr","time":787.421483343,"data":"same_weekday_mean4 origin 2025-06-15: WAPE 0.5509 (0s)\n"}
+,{"stream_name":"stderr","time":787.587015332,"data":"same_weekday_mean4 origin 2025-07-13: WAPE 0.5566 (0s)\n"}
+,{"stream_name":"stderr","time":787.749302143,"data":"same_weekday_mean4 origin 2025-08-10: WAPE 0.5777 (0s)\n"}
+,{"stream_name":"stderr","time":787.919091302,"data":"same_weekday_mean4 origin 2025-09-07: WAPE 0.5782 (0s)\n"}
+,{"stream_name":"stderr","time":788.083421013,"data":"same_weekday_mean4 origin 2025-10-05: WAPE 0.5637 (0s)\n"}
+,{"stream_name":"stderr","time":788.24947523,"data":"same_weekday_mean4 origin 2025-11-02: WAPE 0.5738 (0s)\n"}
+,{"stream_name":"stderr","time":788.410684328,"data":"same_weekday_mean4 origin 2024-12-01: WAPE 0.5735 (0s)\n"}
+,{"stream_name":"stderr","time":906.304214647,"data":"chronos2 2025-11-30: 5618 series, 78 cold-start (110s)\n"}
+,{"stream_name":"stderr","time":907.524644715,"data":"chronos2: wrote 158464 test predictions\n"}
+,{"stream_name":"stderr","time":919.943117302,"data":"[NbConvertApp] Writing 453793 bytes to /kaggle/working/03_chronos2.ipynb\n"}
+,{"stream_name":"stderr","time":922.723226246,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":923.233245194,"data":"[NbConvertApp] Writing 276469 bytes to __results__.html\n"}
+]

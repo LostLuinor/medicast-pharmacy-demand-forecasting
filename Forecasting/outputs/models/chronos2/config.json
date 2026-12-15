@@ -1,0 +1,15 @@
+{
+  "config": {
+    "model_id": "amazon/chronos-2",
+    "context_days": 364,
+    "batch_size": 256,
+    "use_covariates": true,
+    "threads": 4
+  },
+  "last_run": {
+    "origin": "2025-11-30 00:00:00",
+    "series": 5618,
+    "cold_series": 78,
+    "seconds": 109.7914924621582
+  }
+}

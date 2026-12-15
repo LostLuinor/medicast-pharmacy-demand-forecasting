@@ -1,8 +1,8 @@
 """Level 2 backtest: every model on the same 6 rolling windows, scored the same way.
 
 For each window the models are trained only on data up to its forecast date (origin).
-Output: outputs/level2_comparison.csv (the model comparison table, with bound coverage)
-        outputs/level2_by_window.csv, outputs/level2_slices.csv
+Output: outputs/level2/level2_comparison.csv (the model comparison table, with bound coverage)
+        outputs/level2/level2_by_window.csv, outputs/level2/level2_slices.csv
 """
 from __future__ import annotations
 
@@ -104,7 +104,8 @@ def slice_table(all_df: pd.DataFrame) -> pd.DataFrame:
 def run(windows: list[dict] | None = None) -> pd.DataFrame:
     p = load_panel()
     windows = windows or load_splits()["backtest"]
-    C.OUT.mkdir(parents=True, exist_ok=True)
+    C.OUT_LEVEL2.mkdir(parents=True, exist_ok=True)
+    C.OUT_LEVEL3.mkdir(parents=True, exist_ok=True)
     frames, per_window, infos = [], [], []
     for w in windows:
         o = p.day(w["origin"])
@@ -119,22 +120,22 @@ def run(windows: list[dict] | None = None) -> pd.DataFrame:
                           "target_open", "promo", "is_holiday", "history_days", "mean_91",
                           "days_since_stockout", "illness_now", "chain_top_down", "dont_trust", "reason"] + MODELS
                          + [f"{n}_{s}" for n in MODELS for s in ("low", "high")]]
-                ).to_parquet(C.OUT / "level2_predictions.parquet", index=False)
+                ).to_parquet(C.OUT_LEVEL2 / "level2_predictions.parquet", index=False)
 
     tot = score(all_df)
     table = pd.DataFrame([{"model": n, "WAPE": round(tot[f"{n}_wape"], 3),
                            "vs baseline": f"{(1 - tot[f'{n}_wape'] / tot['seasonal_naive_wape']) * 100:+.1f}%"
                            .replace("+-", "-"),
                            "inside 80% bounds": f"{tot[f'{n}_coverage'] * 100:.1f}%"} for n in MODELS])
-    table.to_csv(C.OUT / "level2_comparison.csv", index=False)
-    pd.DataFrame(per_window).to_csv(C.OUT / "level2_by_window.csv", index=False)
-    slice_table(all_df).to_csv(C.OUT / "level2_slices.csv", index=False)
+    table.to_csv(C.OUT_LEVEL2 / "level2_comparison.csv", index=False)
+    pd.DataFrame(per_window).to_csv(C.OUT_LEVEL2 / "level2_by_window.csv", index=False)
+    slice_table(all_df).to_csv(C.OUT_LEVEL2 / "level2_slices.csv", index=False)
     by_h = pd.DataFrame({n: all_df[all_df.y.notna()].groupby("h").apply(
         lambda d, n=n: M.wape(d.y, d[n]), include_groups=False) for n in MODELS}).round(4)
-    by_h.to_csv(C.OUT / "level2_wape_by_forecast_day.csv")
-    (C.OUT / "level2_model_info.json").write_text(json.dumps(infos, indent=2))
-    chain_table(all_df).to_csv(C.OUT / "level3_chain_totals.csv", index=False)
-    flag_table(all_df).to_csv(C.OUT / "level3_flags.csv", index=False)
+    by_h.to_csv(C.OUT_LEVEL2 / "level2_wape_by_forecast_day.csv")
+    (C.OUT_LEVEL2 / "level2_model_info.json").write_text(json.dumps(infos, indent=2))
+    chain_table(all_df).to_csv(C.OUT_LEVEL3 / "level3_chain_totals.csv", index=False)
+    flag_table(all_df).to_csv(C.OUT_LEVEL3 / "level3_flags.csv", index=False)
     log.info("model comparison (6 backtest windows):\n%s", table.to_string(index=False))
     return table
 

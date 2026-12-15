@@ -1,5 +1,12 @@
 outputs/*.parquet
+outputs/baseline/*.parquet
+outputs/level2/*.parquet
 outputs/backtest/
 outputs/features/
 __pycache__/
+.venv/
+.ipynb_checkpoints/
+outputs/models/*/weights/
+outputs/models/*/backtest.parquet
+kaggle/_build/
 .pytest_cache/

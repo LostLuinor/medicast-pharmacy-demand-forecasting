@@ -1,0 +1,12 @@
+{
+  "fit_days": 448,
+  "recent_days": 91,
+  "rounds": 4,
+  "em_steps": 1,
+  "shrink_series": 10.0,
+  "shrink_recent": 50.0,
+  "pen_calendar": 1.0,
+  "pen_season": 10.0,
+  "pen_illness": 10.0,
+  "max_iter": 50
+}

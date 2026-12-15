@@ -1,0 +1,62 @@
+Chronos2Model(
+  (shared): Embedding(2, 768)
+  (input_patch_embedding): ResidualBlock(
+    (dropout): Dropout(p=0.1, inplace=False)
+    (hidden_layer): Linear(in_features=48, out_features=3072, bias=True)
+    (act): ReLU()
+    (output_layer): Linear(in_features=3072, out_features=768, bias=True)
+    (residual_layer): Linear(in_features=48, out_features=768, bias=True)
+  )
+  (patch): Patch()
+  (instance_norm): InstanceNorm()
+  (encoder): Chronos2Encoder(
+    (block): ModuleList(
+      (0-11): 12 x Chronos2EncoderBlock(
+        (layer): ModuleList(
+          (0): TimeSelfAttention(
+            (self_attention): MHA(
+              (q): Linear(in_features=768, out_features=768, bias=False)
+              (k): Linear(in_features=768, out_features=768, bias=False)
+              (v): Linear(in_features=768, out_features=768, bias=False)
+              (o): Linear(in_features=768, out_features=768, bias=False)
+              (rope_embed): Chronos2RotaryEmbedding()
+            )
+            (layer_norm): Chronos2LayerNorm()
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (1): GroupSelfAttention(
+            (self_attention): MHA(
+              (q): Linear(in_features=768, out_features=768, bias=False)
+              (k): Linear(in_features=768, out_features=768, bias=False)
+              (v): Linear(in_features=768, out_features=768, bias=False)
+              (o): Linear(in_features=768, out_features=768, bias=False)
+            )
+            (layer_norm): Chronos2LayerNorm()
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+          (2): FeedForward(
+            (mlp): MLP(
+              (wi): Linear(in_features=768, out_features=3072, bias=False)
+              (wo): Linear(in_features=3072, out_features=768, bias=False)
+              (dropout): Dropout(p=0.1, inplace=False)
+              (act): ReLU()
+            )
+            (layer_norm): Chronos2LayerNorm()
+            (dropout): Dropout(p=0.1, inplace=False)
+          )
+        )
+      )
+    )
+    (final_layer_norm): Chronos2LayerNorm()
+    (dropout): Dropout(p=0.1, inplace=False)
+  )
+  (output_patch_embedding): ResidualBlock(
+    (dropout): Dropout(p=0.1, inplace=False)
+    (hidden_layer): Linear(in_features=768, out_features=3072, bias=True)
+    (act): ReLU()
+    (output_layer): Linear(in_features=3072, out_features=336, bias=True)
+    (residual_layer): Linear(in_features=768, out_features=336, bias=True)
+  )
+)
+
+parameters: 119,477,664 (pretrained, not trained on our data)

@@ -9,6 +9,15 @@ store-level access control. Demand forecasting is developed separately in [Forec
 | API | [app/backend](app/backend/) | FastAPI, SQLAlchemy, Alembic |
 | Database | [app/backend/docker-compose.yml](app/backend/docker-compose.yml) | PostgreSQL 16 ([design](docs/database-design.md)) |
 
+## Repository layout
+
+| Folder | What |
+|---|---|
+| [app/](app/) | The web app: `frontend/` (SvelteKit) and `backend/` (FastAPI, database) |
+| [Forecasting/](Forecasting/) | Demand forecasting: code, notebooks, saved models and results ([README](Forecasting/README.md)) |
+| [Datasets/](Datasets/) | `IndianPharmacyDemandAndStockoutForecasting/`: the source Kaggle data. `ProcessedDataset/`: the data generator (`code/`, see [DATA.md](Datasets/ProcessedDataset/code/DATA.md)) and the dataset it writes (`dataset/`) |
+| [docs/](docs/) | Database design, forecast evaluation, and the hackathon problem statement (`problem-statement/`) |
+
 ## First-time setup
 
 Needs Docker Desktop, Python 3.11+ and Node 22+.

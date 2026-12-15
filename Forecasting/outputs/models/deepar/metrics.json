@@ -1,0 +1,10 @@
+{
+  "WAPE (backtest)": 0.5207379041308314,
+  "WAPE, median as point": 0.5121957185148833,
+  "bias": -0.01846082754214262,
+  "chain-day WAPE": 0.037377281803853926,
+  "drug-chain-day WAPE": 0.15791134002943824,
+  "coverage of 80% bounds": 0.7886646745879814,
+  "WAPE (December stress)": 0.5932900758285712,
+  "seconds per window": 718.5
+}

@@ -1,4 +1,11 @@
-"""python -m forecast [baseline|features|leakcheck|level2|compare|ablation|predict|score] [--source files|db]"""
+"""python -m forecast STEP
+
+  baseline [--source files|db]                   Level 1 seasonal-naive baseline
+  features | leakcheck                           build the Level 2 features / check they never see the future
+  level2 | compare | ablation | predict | score  Level 2 model comparison and final predictions (forecast/models.py)
+  backtest --model NAME [--folds ORIGIN ...]     probabilistic models (forecast/probabilistic/): nb_glm, deepar, chronos2
+  predict-model --model NAME                     sealed-window forecast from one probabilistic model
+"""
 from __future__ import annotations
 
 import argparse
@@ -41,10 +48,41 @@ def leakcheck() -> None:
     logging.info("leak check passed: features unchanged when all data after the origin is scrambled")
 
 
+MODELS = {
+    "seasonal_naive": lambda: __import__("forecast.backtest", fromlist=["x"]).SeasonalNaive(),
+    "same_weekday_mean4": lambda: __import__("forecast.backtest", fromlist=["x"]).SameWeekdayMean4(),
+    "nb_glm": lambda: __import__("forecast.probabilistic.glm", fromlist=["x"]).NBGLM(),
+    "deepar": lambda: __import__("forecast.probabilistic.deepar", fromlist=["x"]).DeepARModel(),
+    "chronos2": lambda: __import__("forecast.probabilistic.chronos2", fromlist=["x"]).Chronos2Model(),
+}
+
+
+def backtest_models(names: list[str], origins: list[str] | None) -> None:
+    from . import backtest as B
+    from .data import load_panel
+    p = load_panel()
+    fl = [w for w in B.folds() if not origins or w["origin"] in origins]
+    for n in names:
+        df = B.run(MODELS[n](), p, fl)
+        logging.info("%s overall:\n%s", n, B.summarize(df, "fold_kind").round(4).to_string())
+
+
+def predict_models(names: list[str]) -> None:
+    from . import backtest as B
+    from .data import load_panel
+    p = load_panel()
+    for n in names:
+        B.predict_test(MODELS[n](), p)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m forecast")
-    ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "ablation", "predict", "score"])
+    ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "ablation",
+                                     "predict", "score", "backtest", "predict-model"])
+    ap.add_argument("--model", nargs="+", choices=list(MODELS), default=["nb_glm"],
+                    help="models for backtest / predict-model")
+    ap.add_argument("--folds", nargs="*", help="backtest origins to run (default: all, incl. the December stress fold)")
     ap.add_argument("--source", choices=["files", "db"], default="files",
                     help="where to read the sales history (baseline only)")
     a = ap.parse_args()
@@ -69,6 +107,10 @@ def main() -> None:
     elif a.step == "score":
         from .predict import score
         score()
+    elif a.step == "backtest":
+        backtest_models(a.model, a.folds)
+    elif a.step == "predict-model":
+        predict_models(a.model)
     else:
         leakcheck()
     logging.info("done in %.0fs", time.time() - t0)

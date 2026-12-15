@@ -72,5 +72,6 @@ def run(n_windows: int = 2) -> pd.DataFrame:
         rows.append(row)
         log.info("%s", row)
     out = pd.DataFrame(rows)
-    out.to_csv(C.OUT / "level2_ablation.csv", index=False)
+    C.OUT_LEVEL2.mkdir(parents=True, exist_ok=True)
+    out.to_csv(C.OUT_LEVEL2 / "level2_ablation.csv", index=False)
     return out

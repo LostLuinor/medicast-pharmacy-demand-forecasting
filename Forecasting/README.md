@@ -17,9 +17,11 @@ Run from this folder.
 |---|---|---|
 | `python -m forecast baseline` | Scores the simple guess (Level 1). Add `--source db` to read sales from the database. | seconds |
 | `python -m forecast level2` | Trains and scores the in-house models on the 6 past test months | ~13 min |
-| `python models/backtest_models.py <variant>` | Runs one Level 2 model on the same 6 months: `lgb_l1_sales` (LightGBM), `nn2_raw56_ens` (neural net), `seq_gru` (GRU). The neural ones need a GPU: we ran them on Kaggle. | 10 min–2 h |
-| `python models/ts_models.py <group>` | Runs a time-series model: `croston`, `nhits` (N-HiTS), `chronos` (Chronos-Bolt) | 10 min–1 h |
-| `python -m forecast compare` | Puts every model in one table: `outputs/level2_all_models.csv` | ~2 min |
+| `python scripts/backtest_models.py <variant>` | Runs one Level 2 model on the same 6 months: `lgb_l1_sales` (LightGBM), `nn2_raw56_ens` (neural net), `seq_gru` (GRU). The neural ones need a GPU: we ran them on Kaggle. | 10 min–2 h |
+| `python scripts/ts_models.py <group>` | Runs a time-series model: `croston`, `nhits` (N-HiTS), `chronos` (Chronos-Bolt) | 10 min–1 h |
+| `python -m forecast backtest --model nb_glm` | Runs a probabilistic model on the 6 months plus a December stress month: `nb_glm`, `deepar`, `chronos2` (see below) | 2 min–1.5 h |
+| `python -m forecast predict-model --model nb_glm` | Sealed-month forecast from one probabilistic model: `outputs/models/<model>/test_predictions.csv` | 20 s–15 min |
+| `python -m forecast compare` | Puts every model in one table: `outputs/level2/level2_all_models.csv` | ~2 min |
 | `python -m forecast ablation` | Checks whether treating stock-outs as missing demand helps | ~9 min |
 | `python -m forecast predict` | Trains on all history and writes the forecast for the sealed month: `predictions/test_predictions.csv` | ~3 min |
 | `python -m forecast score` | Scores that file against the sealed answers. **Run once, at the very end.** | seconds |
@@ -27,7 +29,7 @@ Run from this folder.
 | `uvicorn forecast.api:app --port 8001` | Starts the API. Docs at http://localhost:8001/docs | |
 
 `score` needs the sealed answers, which are not in git: recreate them with the data generator
-(`ProcessedDataset/code`: `python -m datagen all`) and set `FORECAST_SEALED_DIR` to its `sealed` folder.
+(`Datasets/ProcessedDataset/code`: `python -m datagen all`) and set `FORECAST_SEALED_DIR` to its `sealed` folder.
 
 ## How it works, in plain words
 
@@ -54,7 +56,7 @@ scrambles all later data and confirms the clues don't change.
 
 ## Results on 6 past months (June–November 2025)
 
-From `outputs/level2_all_models.csv` (same windows, same scoring):
+From `outputs/level2/level2_all_models.csv` (same windows, same scoring):
 
 | Model | WAPE (lower is better) | Better than baseline | Actual sales inside the range |
 |---|---|---|---|
@@ -68,6 +70,20 @@ From `outputs/level2_all_models.csv` (same windows, same scoring):
 | Same day last week (**baseline**) | 0.704 | – | 79.7% |
 
 Where it is weak, why, and the other checks: [docs/evaluation.md](../docs/evaluation.md).
+
+## Probabilistic models (notebooks)
+
+Three more models, each in its own notebook in `notebooks/`. Each notebook loads the data, trains, scores and
+saves everything to `outputs/models/<model>/`. They use the same 6 months plus a December 2024 stress month.
+
+| Notebook | Model | WAPE (6 months) | December stress | Actual sales inside the range |
+|---|---|---|---|---|
+| `01_nb_glm.ipynb` | Negative-binomial GLM with shrunk store × medicine levels (CPU, ~20 s a month) | **0.494** (median) / 0.512 (mean) | **0.481** | 84.5% |
+| `02_deepar.ipynb` | DeepAR, negative-binomial output (GPU, run on Kaggle) | 0.512 / 0.521 | 0.571 | 78.9% |
+| `03_chronos2.ipynb` | Chronos-2, pre-trained, used as is (GPU, run on Kaggle) | 0.513 | 0.500 | 72.7% |
+
+To run a GPU notebook on Kaggle: `python kaggle/build.py`, upload `kaggle/_build/dataset` as a Kaggle dataset,
+push `kaggle/_build/<model>` as a kernel, then copy its outputs back with `python kaggle/merge_outputs.py`.
 
 ## API
 
@@ -93,11 +109,18 @@ Database settings come from `../app/backend/.env`.
 | `forecast/models.py` | LightGBM, smoothing, blend, low–high ranges |
 | `forecast/evaluate.py` | The backtest on 6 past months (in-house models) |
 | `forecast/compare.py` | The Level 2 table across every model |
-| `models/` | The Level 2 models (LightGBM, neural net, GRU, N-HiTS, Chronos, Croston), run on Kaggle |
+| `scripts/` | The Level 2 models (LightGBM, neural net, GRU, N-HiTS, Chronos, Croston), run on Kaggle |
+| `forecast/probabilistic/` | The NB GLM, DeepAR and Chronos-2 models used by the notebooks |
+| `forecast/backtest.py`, `forecast/report.py` | Backtest runner and result tables for those models |
+| `forecast/illness.py`, `forecast/covariates.py`, `forecast/coldstart.py` | Illness projection, future inputs, and forecasts for medicines with no history |
+| `notebooks/` | One notebook per probabilistic model, with its outputs |
+| `kaggle/` | Builds the Kaggle upload and copies executed notebooks back |
 | `forecast/ablation.py` | Stock-out experiment |
 | `forecast/reconcile.py` | Chain totals |
 | `forecast/flags.py` | "Don't trust" warnings |
 | `forecast/reorder.py` | Reorder quantity |
 | `forecast/api.py` | The API |
 | `forecast/predict.py` | Forecast and score the sealed month |
-| `outputs/` | Result tables. The prediction files (`outputs/backtest/`, `*.parquet`) are not committed: the commands above recreate them |
+| `outputs/baseline/`, `outputs/level2/`, `outputs/level3/` | Result tables for each level |
+| `outputs/models/<model>/` | Each probabilistic model: saved model, settings, architecture, results, sealed-month forecast |
+| `outputs/backtest/` | Prediction files for `compare` (not committed; the commands above recreate them, as do the `*.parquet` files) |

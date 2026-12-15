@@ -1,6 +1,6 @@
 """Level 2 model variants, each run on the same 6 backtest windows as forecast/evaluate.py.
 
-    python models/backtest_models.py <variant>
+    python scripts/backtest_models.py <variant>
 
 Writes outputs/backtest/<variant>.parquet (store_id, drug_id, origin, sale_date, part, y, target_censored, forecast):
 part="test" is the 28-day window being scored, part="val" the 28 days before it (used to fit the 80% range).

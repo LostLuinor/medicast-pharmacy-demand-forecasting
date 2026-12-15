@@ -1,14 +1,14 @@
 """Level 2 comparison of every model, on the same 6 backtest windows.
 
 Reads
-  outputs/level2_predictions.parquet   the in-house models from `python -m forecast level2`
+  outputs/level2/level2_predictions.parquet   the in-house models from `python -m forecast level2`
   outputs/backtest/<model>.parquet     any other model: store_id, drug_id, origin, sale_date, forecast,
                                        and optionally part ("test" / "val") and y. Rows with part="val" (the 28 days
                                        before each window) are used to fit that model's 80% range.
 Writes
-  outputs/level2_all_models.csv            one row per model: WAPE, gain over the baseline, bias, chain-day WAPE,
+  outputs/level2/level2_all_models.csv            one row per model: WAPE, gain over the baseline, bias, chain-day WAPE,
                                            share of actuals inside the 80% range
-  outputs/level2_all_models_by_window.csv  WAPE per model and window
+  outputs/level2/level2_all_models_by_window.csv  WAPE per model and window
 
 To add a model, drop its file in outputs/backtest/ and run `python -m forecast compare`.
 """
@@ -46,7 +46,7 @@ def _norm(d: pd.DataFrame) -> pd.DataFrame:
 
 
 def _load():
-    base = _norm(pd.read_parquet(C.OUT / "level2_predictions.parquet",
+    base = _norm(pd.read_parquet(C.OUT_LEVEL2 / "level2_predictions.parquet",
                                  columns=KEYS + ["y"] + IN_HOUSE + [f"{m}_{s}" for m in IN_HOUSE for s in ("low", "high")]))
     base = base[base.y.notna()].reset_index(drop=True)
     test, val = {}, {}
@@ -113,8 +113,8 @@ def run() -> pd.DataFrame:
     base_wape = t.loc[t.model == "seasonal_naive", "WAPE"].iloc[0]
     t.insert(3, "better_than_baseline", 1 - t.WAPE / base_wape)
     t = t.sort_values("WAPE").round(4)
-    t.to_csv(C.OUT / "level2_all_models.csv", index=False)
+    t.to_csv(C.OUT_LEVEL2 / "level2_all_models.csv", index=False)
     w = pd.DataFrame(by_window).pivot(index="model", columns="origin", values="WAPE").round(4)
-    w.loc[t.model].to_csv(C.OUT / "level2_all_models_by_window.csv")
+    w.loc[t.model].to_csv(C.OUT_LEVEL2 / "level2_all_models_by_window.csv")
     print(t.to_string(index=False))
     return t

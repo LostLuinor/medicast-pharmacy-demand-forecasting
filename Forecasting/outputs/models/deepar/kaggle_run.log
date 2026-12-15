@@ -1,0 +1,56 @@
+[{"stream_name":"stderr","time":5.391118936,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":5.391205785,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":5.653223552,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":5.6532570490000005,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":7.187242906,"data":"[NbConvertApp] Converting notebook /kaggle/working/02_deepar.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":8.007181929,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.007221114,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.007226596,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.007230824,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.57692054,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.576978363,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.576984944,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.576989099,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":55.554420332,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":771.00730638,"data":"deepar 2025-11-02: trained on 2264171 rows, 5543 series (717s)\n"}
+,{"stream_name":"stderr","time":776.506094567,"data":"deepar origin 2025-11-02: WAPE 0.4977 (749s)\n"}
+,{"stream_name":"stderr","time":777.741936991,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":1490.319558708,"data":"deepar 2025-06-15: trained on 2237478 rows, 5414 series (713s)\n"}
+,{"stream_name":"stderr","time":1495.203534395,"data":"deepar origin 2025-06-15: WAPE 0.5173 (718s)\n"}
+,{"stream_name":"stderr","time":1496.061630198,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":2206.08824442,"data":"deepar 2025-07-13: trained on 2242017 rows, 5435 series (711s)\n"}
+,{"stream_name":"stderr","time":2210.846443236,"data":"deepar origin 2025-07-13: WAPE 0.5176 (716s)\n"}
+,{"stream_name":"stderr","time":2211.687059445,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":2918.39855919,"data":"deepar 2025-08-10: trained on 2247091 rows, 5450 series (708s)\n"}
+,{"stream_name":"stderr","time":2923.141054535,"data":"deepar origin 2025-08-10: WAPE 0.5196 (712s)\n"}
+,{"stream_name":"stderr","time":2923.952930307,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":3630.167328655,"data":"deepar 2025-09-07: trained on 2252173 rows, 5475 series (707s)\n"}
+,{"stream_name":"stderr","time":3634.924419847,"data":"deepar origin 2025-09-07: WAPE 0.5141 (712s)\n"}
+,{"stream_name":"stderr","time":3635.720281316,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":4342.220011391,"data":"deepar 2025-10-05: trained on 2257674 rows, 5509 series (707s)\n"}
+,{"stream_name":"stderr","time":4347.121287046,"data":"deepar origin 2025-10-05: WAPE 0.5555 (712s)\n"}
+,{"stream_name":"stderr","time":4347.898214142,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":5052.575243142,"data":"deepar 2024-12-01: trained on 1922503 rows, 5327 series (705s)\n"}
+,{"stream_name":"stderr","time":5057.048988467,"data":"deepar origin 2024-12-01: WAPE 0.5933 (710s)\n"}
+,{"stream_name":"stderr","time":5057.293952613,"data":"seasonal_naive origin 2025-06-15: WAPE 0.6813 (0s)\n"}
+,{"stream_name":"stderr","time":5057.439413949,"data":"seasonal_naive origin 2025-07-13: WAPE 0.6881 (0s)\n"}
+,{"stream_name":"stderr","time":5057.586254153,"data":"seasonal_naive origin 2025-08-10: WAPE 0.6982 (0s)\n"}
+,{"stream_name":"stderr","time":5057.734631164,"data":"seasonal_naive origin 2025-09-07: WAPE 0.7139 (0s)\n"}
+,{"stream_name":"stderr","time":5057.883946367,"data":"seasonal_naive origin 2025-10-05: WAPE 0.7430 (0s)\n"}
+,{"stream_name":"stderr","time":5058.035502115,"data":"seasonal_naive origin 2025-11-02: WAPE 0.6911 (0s)\n"}
+,{"stream_name":"stderr","time":5058.180434671,"data":"seasonal_naive origin 2024-12-01: WAPE 0.6963 (0s)\n"}
+,{"stream_name":"stderr","time":5058.379506617,"data":"same_weekday_mean4 origin 2025-06-15: WAPE 0.5509 (0s)\n"}
+,{"stream_name":"stderr","time":5058.528620544,"data":"same_weekday_mean4 origin 2025-07-13: WAPE 0.5566 (0s)\n"}
+,{"stream_name":"stderr","time":5058.676832233,"data":"same_weekday_mean4 origin 2025-08-10: WAPE 0.5777 (0s)\n"}
+,{"stream_name":"stderr","time":5058.826319333,"data":"same_weekday_mean4 origin 2025-09-07: WAPE 0.5782 (0s)\n"}
+,{"stream_name":"stderr","time":5058.977782315,"data":"same_weekday_mean4 origin 2025-10-05: WAPE 0.5637 (0s)\n"}
+,{"stream_name":"stderr","time":5059.129277637,"data":"same_weekday_mean4 origin 2025-11-02: WAPE 0.5738 (0s)\n"}
+,{"stream_name":"stderr","time":5059.276248757,"data":"same_weekday_mean4 origin 2024-12-01: WAPE 0.5735 (0s)\n"}
+,{"stream_name":"stderr","time":5066.885711538,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":5771.849071,"data":"deepar 2025-11-30: trained on 2271796 rows, 5618 series (706s)\n"}
+,{"stream_name":"stderr","time":5777.416577841,"data":"deepar: wrote 158464 test predictions\n"}
+,{"stream_name":"stderr","time":5784.16912021,"data":"Seed set to 1\n"}
+,{"stream_name":"stderr","time":5792.20304923,"data":"[NbConvertApp] Writing 446230 bytes to /kaggle/working/02_deepar.ipynb\n"}
+,{"stream_name":"stderr","time":5794.870404822,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":5795.336867571,"data":"[NbConvertApp] Writing 276463 bytes to __results__.html\n"}
+]

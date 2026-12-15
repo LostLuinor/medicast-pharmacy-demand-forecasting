@@ -1,0 +1,151 @@
+drug_id,per_0.1_illness,name,category,responds_to
+D001,1.0,Metformin 500mg,Antidiabetic,none
+D002,1.0,Human Insulin 40IU/ml,Antidiabetic,none
+D003,1.0,Telmisartan 40mg,Antihypertensive,none
+D004,1.0,Amlodipine 5mg,Antihypertensive,none
+D005,1.0,Atorvastatin 10mg,Lipid-lowering,none
+D006,1.0,Phenytoin Sodium 100mg,Antiepileptic,none
+D007,1.0,Levothyroxine 50mcg,Thyroid,none
+D008,1.127773134583183,Paracetamol 500mg,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D009,1.069185433683814,ORS (WHO formula),Rehydration,dengue;diarrhoeal;typhoid
+D010,1.1040853256144763,Oseltamivir 75mg,Antiviral,flu
+D011,1.0807732408721926,Amoxicillin 500mg,Antibiotic,respiratory;typhoid
+D012,1.1103486469811479,Azithromycin 500mg,Antibiotic,respiratory;typhoid
+D013,1.031970883478385,Cetirizine 10mg,Antihistamine,flu
+D014,1.069610792288041,Salbutamol Inhaler 100mcg,Bronchodilator,respiratory
+D015,1.0873874162477541,Artemether+Lumefantrine 20/120mg,Antimalarial,malaria
+D016,1.0995823797368618,Doxycycline 100mg,Antibiotic,leptospirosis
+D017,1.0475192340511008,Zinc Dispersible 20mg,Supplement,diarrhoeal
+D018,1.0,Pantoprazole 40mg,Proton Pump Inhibitor,none
+D019,1.07649733563886,Dextromethorphan Syrup,Cough Suppressant,flu;respiratory
+D020,1.0,Glimepiride 2mg,Antidiabetic,none
+D021,1.0,Gliclazide 80mg,Antidiabetic,none
+D022,1.0,Sitagliptin 100mg,Antidiabetic,none
+D023,1.0,Vildagliptin 50mg,Antidiabetic,none
+D024,1.0,Pioglitazone 15mg,Antidiabetic,none
+D025,1.0,Metformin SR 1000mg,Antidiabetic,none
+D026,1.0,Insulin Glargine 100IU/ml,Antidiabetic,none
+D027,1.0,Teneligliptin 20mg,Antidiabetic,none
+D028,1.0,Dapagliflozin 10mg,Antidiabetic,none
+D029,1.0,Empagliflozin 10mg,Antidiabetic,none
+D030,1.0,Voglibose 0.3mg,Antidiabetic,none
+D031,1.0,Losartan 50mg,Antihypertensive,none
+D032,1.0,Ramipril 5mg,Antihypertensive,none
+D033,1.0,Enalapril 5mg,Antihypertensive,none
+D034,1.0,Metoprolol 50mg,Antihypertensive,none
+D035,1.0,Atenolol 50mg,Antihypertensive,none
+D036,1.0,Nifedipine 20mg,Antihypertensive,none
+D037,1.0,Hydrochlorothiazide 12.5mg,Antihypertensive,none
+D038,1.0,Olmesartan 20mg,Antihypertensive,none
+D039,1.0,Cilnidipine 10mg,Antihypertensive,none
+D040,1.0,Bisoprolol 5mg,Antihypertensive,none
+D041,1.0,Carvedilol 6.25mg,Antihypertensive,none
+D042,1.0,Chlorthalidone 12.5mg,Antihypertensive,none
+D043,1.0,Furosemide 40mg,Antihypertensive,none
+D044,1.0,Spironolactone 25mg,Antihypertensive,none
+D045,1.0,Rosuvastatin 10mg,Lipid-lowering,none
+D046,1.0,Simvastatin 20mg,Lipid-lowering,none
+D047,1.0,Fenofibrate 160mg,Lipid-lowering,none
+D048,1.0,Ezetimibe 10mg,Lipid-lowering,none
+D049,1.0,Aspirin 75mg,Cardiovascular,none
+D050,1.0,Clopidogrel 75mg,Cardiovascular,none
+D051,1.0,Warfarin 5mg,Cardiovascular,none
+D052,1.0,Isosorbide Mononitrate 20mg,Cardiovascular,none
+D053,1.0,Carbamazepine 200mg,Antiepileptic,none
+D054,1.0,Sodium Valproate 200mg,Antiepileptic,none
+D055,1.0,Levetiracetam 500mg,Antiepileptic,none
+D056,1.0,Phenobarbitone 30mg,Antiepileptic,none
+D057,1.0,Clonazepam 0.5mg,Antiepileptic,none
+D058,1.0,Levothyroxine 100mcg,Thyroid,none
+D059,1.0,Carbimazole 5mg,Thyroid,none
+D060,1.0,Escitalopram 10mg,Psychiatric,none
+D061,1.0,Sertraline 50mg,Psychiatric,none
+D062,1.0,Amitriptyline 10mg,Psychiatric,none
+D063,1.0,Alprazolam 0.25mg,Psychiatric,none
+D064,1.0,Olanzapine 5mg,Psychiatric,none
+D065,1.1201645452778364,Paracetamol 650mg,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D066,1.2026433026654868,Paracetamol Syrup 125mg/5ml,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D067,1.1807539111194651,Ibuprofen 400mg,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D068,1.1704018541036991,Ibuprofen Syrup 100mg/5ml,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D069,1.057805444106314,Diclofenac 50mg,Analgesic/Antipyretic,chikungunya
+D070,1.063063224349063,Aceclofenac 100mg,Analgesic/Antipyretic,chikungunya
+D071,1.1233976619494106,Mefenamic Acid 500mg,Analgesic/Antipyretic,dengue;flu;chikungunya;typhoid
+D072,1.0,Tramadol 50mg,Analgesic/Antipyretic,none
+D073,1.0744704101077158,ORS Low Osmolarity Sachet,Rehydration,dengue;diarrhoeal;typhoid
+D074,1.0840549722901682,Electrolyte Solution 200ml,Rehydration,dengue;diarrhoeal;typhoid
+D075,1.0808671876466887,Racecadotril 100mg,Antidiarrhoeal,diarrhoeal
+D076,1.0471278118650855,Loperamide 2mg,Antidiarrhoeal,diarrhoeal
+D077,1.0561164752000078,Ondansetron 4mg,Antiemetic,diarrhoeal;dengue
+D078,1.0389433120370097,Domperidone 10mg,Antiemetic,diarrhoeal
+D079,1.0,Omeprazole 20mg,Proton Pump Inhibitor,none
+D080,1.0,Rabeprazole 20mg,Proton Pump Inhibitor,none
+D081,1.0,Esomeprazole 40mg,Proton Pump Inhibitor,none
+D082,1.0,Famotidine 20mg,Proton Pump Inhibitor,none
+D083,1.0,Antacid Gel Syrup,Gastrointestinal,none
+D084,1.0,Sucralfate 1g,Gastrointestinal,none
+D085,1.0,Lactulose Syrup,Gastrointestinal,none
+D086,1.0,Bisacodyl 5mg,Gastrointestinal,none
+D087,1.0,Acyclovir 400mg,Antiviral,none
+D088,1.0,Valacyclovir 500mg,Antiviral,none
+D089,1.1152117925473015,Cefixime 200mg,Antibiotic,typhoid;respiratory
+D090,1.1304168622218975,Ciprofloxacin 500mg,Antibiotic,typhoid;diarrhoeal
+D091,1.1218189627790915,Ofloxacin 200mg,Antibiotic,typhoid;diarrhoeal
+D092,1.08156002661985,Amoxicillin+Clavulanate 625mg,Antibiotic,respiratory;typhoid
+D093,1.0813754855483633,Cefuroxime 500mg,Antibiotic,respiratory;typhoid
+D094,1.0664429604385517,Cephalexin 500mg,Antibiotic,respiratory;typhoid
+D095,1.0920510182216627,Levofloxacin 500mg,Antibiotic,respiratory;typhoid
+D096,1.0653564768726498,Norfloxacin 400mg,Antibiotic,diarrhoeal
+D097,1.0462957048878914,Metronidazole 400mg,Antibiotic,diarrhoeal
+D098,1.0,Nitrofurantoin 100mg,Antibiotic,none
+D099,1.0708916208310237,Clarithromycin 500mg,Antibiotic,respiratory;typhoid
+D100,1.0979428567055605,Ceftriaxone Injection 1g,Antibiotic,respiratory;typhoid
+D101,1.073207299848046,Linezolid 600mg,Antibiotic,respiratory;typhoid
+D102,1.0785294869996402,Amoxicillin Syrup 125mg/5ml,Antibiotic,respiratory;typhoid
+D103,1.1278550997256347,Azithromycin Syrup 200mg/5ml,Antibiotic,respiratory;typhoid
+D104,1.068294821835197,Cotrimoxazole 960mg,Antibiotic,respiratory;typhoid
+D105,1.1008443948861866,Chloroquine 250mg,Antimalarial,malaria
+D106,1.0809975047307283,Primaquine 7.5mg,Antimalarial,malaria
+D107,1.0571431486557383,Artesunate+SP Combipack,Antimalarial,malaria
+D108,1.0751087643217487,Quinine 300mg,Antimalarial,malaria
+D109,1.0,Fluconazole 150mg,Antifungal,none
+D110,1.0,Clotrimazole Cream 1%,Antifungal,none
+D111,1.0,Terbinafine 250mg,Antifungal,none
+D112,1.0,Luliconazole Cream 1%,Antifungal,none
+D113,1.0,Rifampicin+Isoniazid FDC,Antitubercular,none
+D114,1.0,Ethambutol 800mg,Antitubercular,none
+D115,1.0,Pyrazinamide 750mg,Antitubercular,none
+D116,1.018549757374864,Levocetirizine 5mg,Antihistamine,flu
+D117,0.9866369555673025,Fexofenadine 120mg,Antihistamine,flu
+D118,1.0036787990373222,Chlorpheniramine 4mg,Antihistamine,flu
+D119,1.0602729556086086,Montelukast+Levocetirizine 10/5mg,Antihistamine,respiratory
+D120,1.0209924690208316,Loratadine 10mg,Antihistamine,flu
+D121,1.0572639248534765,Budesonide Inhaler 200mcg,Bronchodilator,respiratory
+D122,1.0151669071140155,Formoterol+Budesonide Inhaler,Bronchodilator,respiratory
+D123,1.0683092845714346,Montelukast 10mg,Bronchodilator,respiratory
+D124,1.0488273463816045,Doxofylline 400mg,Bronchodilator,respiratory
+D125,1.0846039269155539,Salbutamol Respules 2.5mg,Bronchodilator,respiratory
+D126,1.0517199061598967,Ipratropium Inhaler 20mcg,Bronchodilator,respiratory
+D127,1.0736505591528915,Ambroxol Syrup,Cough Suppressant,flu;respiratory
+D128,1.0803629629626796,Guaifenesin Syrup,Cough Suppressant,flu;respiratory
+D129,1.0,Levocloperastine Syrup,Cough Suppressant,flu;respiratory
+D130,1.06063735432453,Bromhexine 8mg,Cough Suppressant,flu;respiratory
+D131,1.049401137329317,Xylometazoline Nasal Drops,Cough Suppressant,flu
+D132,1.0,Vitamin D3 60000IU,Supplement,none
+D133,1.0,Calcium+Vitamin D3 500mg,Supplement,none
+D134,1.0,Iron+Folic Acid,Supplement,none
+D135,1.0,Vitamin B-Complex,Supplement,none
+D136,1.0,Multivitamin Tablet,Supplement,none
+D137,1.0,Folic Acid 5mg,Supplement,none
+D138,1.0,Methylcobalamin 1500mcg,Supplement,none
+D139,1.0722982594897357,Vitamin C 500mg,Supplement,flu;dengue
+D140,1.0,Calamine Lotion,Dermatological,none
+D141,1.0,Permethrin Cream 5%,Dermatological,none
+D142,1.0,Mupirocin Ointment 2%,Dermatological,none
+D143,1.0,Moxifloxacin Eye Drops,Ophthalmic,none
+D144,1.0,Carboxymethylcellulose Eye Drops,Ophthalmic,none
+D145,1.0,Prednisolone 10mg,Corticosteroid,none
+D146,1.0,Dexamethasone 4mg,Corticosteroid,none
+D147,1.0,Hydroxychloroquine 200mg,Immunomodulator,none
+D148,1.0,Methotrexate 2.5mg,Immunomodulator,none
+D149,1.0,Tamsulosin 0.4mg,Urological,none
+D150,1.0,Allopurinol 100mg,Antigout,none

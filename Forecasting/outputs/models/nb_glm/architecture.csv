@@ -1,0 +1,14 @@
+block,parameters,how
+series level,5696,"Gamma-Poisson shrinkage to drug x store prior, A=10.0 units"
+recent change (last 91 days),5696,"Gamma-Poisson shrinkage to 1, B=50.0 units"
+weekday x store type,28,"Poisson GLM, ridge"
+holiday x store type,4,"Poisson GLM, ridge"
+day before a holiday x store type,4,"Poisson GLM, ridge"
+other holidays in the same week x store type,4,"Poisson GLM, ridge"
+promotion day,1,"Poisson GLM, ridge"
+7 days after a promotion,1,"Poisson GLM, ridge"
+log price vs 91-day median,1,"Poisson GLM, ridge"
+per-drug yearly seasonality (2 harmonics: sin/cos),600,"Poisson GLM, ridge"
+per-drug response to illness index 2 weeks earlier,150,"Poisson GLM, ridge"
+"launch ramp: exp(-age/14), exp(-age/45), exp(-age/120)",3,"Poisson GLM, ridge"
+dispersion (NB size) per series type,3,method of moments

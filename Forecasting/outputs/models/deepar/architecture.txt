@@ -1,0 +1,24 @@
+DeepAR
+(loss): DistributionLoss()
+(valid_loss): MAE()
+(hist_cat_embeddings): ModuleList()
+(futr_cat_embeddings): ModuleList(
+  (0): Embedding(8, 5)
+)
+(stat_cat_embeddings): ModuleList(
+  (0): Embedding(41, 13)
+  (1): Embedding(149, 27)
+  (2): Embedding(5, 4)
+  (3): Embedding(9, 6)
+  (4): Embedding(29, 11)
+)
+(padder_train): ConstantPad1d(padding=(112, 28), value=0.0)
+(scaler): TemporalNorm()
+(hist_encoder): LSTM(79, 128, num_layers=2, batch_first=True, dropout=0.1)
+(decoder): MLP(
+  (layers): Sequential(
+    (0): Linear(in_features=128, out_features=2, bias=True)
+  )
+)
+
+trainable parameters: 244,354

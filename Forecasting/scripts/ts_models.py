@@ -1,6 +1,6 @@
 """Classic and deep time-series models on the same 6 backtest windows.
 
-    python models/ts_models.py <group>      group: croston | nhits | chronos
+    python scripts/ts_models.py <group>      group: croston | nhits | chronos
 
 croston = Croston SBA, a classic model for items that often sell 0 (statsforecast); nhits = N-HiTS, a deep
 time-series model (neuralforecast); chronos = Chronos-Bolt base, a pre-trained model used as is (zero-shot).

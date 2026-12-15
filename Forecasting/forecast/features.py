@@ -50,8 +50,8 @@ def origin_features(p: Panel, o: int) -> dict[str, np.ndarray]:
     open28 = _window(p.open_, o, 28)
     f["stockout_share_28"] = _window(p.cens, o, 28).sum(1) / np.maximum(open28.sum(1), 1)
     past_c = p.cens[:, :o + 1]
-    last_c = np.where(past_c.any(1), o - (past_c.shape[1] - 1 - np.argmax(past_c[:, ::-1], 1)), 9999)
-    f["days_since_stockout"] = np.minimum(o - np.where(last_c == 9999, -9999, last_c), 365).astype(np.float32)
+    days_back = np.argmax(past_c[:, ::-1], 1)                  # 0 = the origin day itself
+    f["days_since_stockout"] = np.where(past_c.any(1), np.minimum(days_back, 365), 365).astype(np.float32)
     f["stockout_now"] = p.cens[:, o].astype(np.float32)
 
     # history length (days since the series first had a row, up to the origin)

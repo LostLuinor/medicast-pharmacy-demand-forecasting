@@ -148,7 +148,8 @@ class DailySales(Base):
         CheckConstraint("units_sold >= 0", name="units_sold"),
         CheckConstraint("closing_stock >= 0", name="closing_stock"),
         CheckConstraint("unit_price >= 0", name="unit_price"),
-        Index("ix_daily_sales_sale_date", "sale_date"),
+        # Stored in date order (seed loads it so; migration 0004), so a 24 kB BRIN index can skip whole block ranges.
+        Index("ix_daily_sales_sale_date_brin", "sale_date", postgresql_using="brin"),
         Index("ix_daily_sales_drug_id_sale_date", "drug_id", "sale_date"),
     )
 

@@ -240,7 +240,9 @@ def main() -> None:
         conn.execute(insert(Inventory), inv_rows)
         log(f"Inventory: {len(inv_rows)} store-drug pairs ({len(new_pairs)} first stocked in Dec 2025)")
 
-        # Daily sales: bulk COPY in chunks
+        # Daily sales: bulk COPY in chunks, in date order (the order sales arrive in). Rows for the same few days
+        # then sit together on disk, which is what lets the BRIN index on sale_date skip the rest (migration 0004).
+        sales = sales.sort_values(["sale_date", "store_id", "drug_id"], ignore_index=True)
         cols = ["store_id", "drug_id", "sale_date", "units_sold", "closing_stock", "unit_price", "promo_flag", "is_open"]
         sales["sale_date"] = sales["sale_date"].dt.strftime("%Y-%m-%d")
         sales["unit_price"] = sales["unit_price"].round(2)

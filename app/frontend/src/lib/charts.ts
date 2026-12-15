@@ -140,3 +140,79 @@ export function barChart(
 		}
 	};
 }
+
+export const FORECAST = '#e07b25';
+const BAND = 'rgba(224, 123, 37, 0.14)';
+
+export type ForecastPoint = { date: string; forecast: number; expected: number; low?: number; high?: number };
+
+/** Sales so far, then the forecast: the point forecast, the expected units and (for one item) its 80% range. */
+export function forecastChart(history: { date: string; units_sold: number }[], future: ForecastPoint[]): ChartConfiguration<'line'> {
+	const labels = [...history.map((h) => h.date), ...future.map((f) => f.date)];
+	const pad = <T,>(before: number, values: T[], after: number) => [
+		...Array<null>(before).fill(null),
+		...values,
+		...Array<null>(after).fill(null)
+	];
+	const n = history.length;
+	const band = future.some((f) => f.low !== undefined);
+	const line = (label: string, data: (number | null)[], color: string, dash: number[] = []) => ({
+		label,
+		data,
+		borderColor: color,
+		backgroundColor: color,
+		borderDash: dash,
+		fill: false,
+		tension: 0.2,
+		pointRadius: 0,
+		pointHoverRadius: 4
+	});
+	return {
+		type: 'line',
+		data: {
+			labels,
+			datasets: [
+				line('Sold', pad(0, history.map((h) => h.units_sold), future.length), SERIES_1),
+				line('Forecast', pad(n, future.map((f) => f.forecast), 0), FORECAST),
+				line('Expected units', pad(n, future.map((f) => f.expected), 0), FORECAST, [5, 4]),
+				...(band
+					? [
+							{ ...line('Low (80% range)', pad(n, future.map((f) => f.low ?? null), 0), 'transparent'), pointHoverRadius: 0 },
+							{
+								...line('High (80% range)', pad(n, future.map((f) => f.high ?? null), 0), 'transparent'),
+								fill: '-1' as const,
+								backgroundColor: BAND,
+								pointHoverRadius: 0
+							}
+						]
+					: [])
+			]
+		},
+		options: {
+			interaction: { mode: 'index', intersect: false },
+			plugins: {
+				tooltip: {
+					filter: (item) => item.raw !== null,
+					callbacks: {
+						title: (items) => fmtDate(labels[items[0].dataIndex]),
+						label: (item) => `${fmtInt(Number(item.raw))}  ${item.dataset.label}`
+					}
+				}
+			},
+			scales: {
+				x: {
+					grid: { display: false },
+					border: { color: AXIS },
+					ticks: { maxTicksLimit: 8, maxRotation: 0, callback: (_v, i) => fmtShortDate(labels[i]) }
+				},
+				y: {
+					beginAtZero: true,
+					grid: { color: GRID },
+					border: { display: false },
+					ticks: { maxTicksLimit: 5, callback: (v) => fmtCompact(Number(v)) }
+				}
+			}
+		},
+		plugins: [crosshair]
+	};
+}

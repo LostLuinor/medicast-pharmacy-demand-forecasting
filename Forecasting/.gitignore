@@ -10,3 +10,4 @@ outputs/models/*/weights/
 outputs/models/*/backtest.parquet
 kaggle/_build/
 .pytest_cache/
+outputs/sql_features/

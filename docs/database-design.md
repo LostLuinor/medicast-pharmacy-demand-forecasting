@@ -56,10 +56,11 @@ Sales history is load-only, so they are refreshed by `scripts/seed.py`. Refresh 
 
 ## Indexes on the large table
 
-`daily_sales`: primary key `(store_id, drug_id, sale_date)`, plus `(sale_date)` and `(drug_id, sale_date)`.
+`daily_sales`: primary key `(store_id, drug_id, sale_date)`, a BRIN index on `sale_date` (the table is stored in
+date order, migration 0004) and `(drug_id, sale_date)`. Plans before and after: [query-plans.md](query-plans.md).
 Arbitrary date ranges are aggregated from this table directly; the API raises `work_mem` to 32 MB for it.
 
 ## Not modelled yet
 
-Illness and holiday data, purchase orders, payments and forecast output. The forecasting code reads the
+Illness and holiday data, purchase orders and payments. Forecasts are stored in `forecast_run` and `demand_forecast` (migration 0003). The forecasting code reads the
 parquet files or `daily_sales` directly.

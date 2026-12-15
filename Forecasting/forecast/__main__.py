@@ -5,6 +5,7 @@
   level2 | compare | level3 | ablation | predict | score  Level 2 comparison, Level 3 checks, final predictions
   backtest --model NAME [--folds ORIGIN ...]     probabilistic models (forecast/probabilistic/): nb_glm, deepar, chronos2
   predict-model --model NAME                     sealed-window forecast from one probabilistic model
+  sql-features [--as-of DATE] [--check]          lags + rolling means from PostgreSQL window functions (sql/features.sql)
   release [--model NAME]                         pick the best model and write outputs/release/ for the app
 """
 from __future__ import annotations
@@ -80,10 +81,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m forecast")
     ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "level3", "ablation",
-                                     "predict", "score", "backtest", "predict-model", "release"])
+                                     "predict", "score", "backtest", "predict-model", "release", "sql-features"])
     ap.add_argument("--model", nargs="+", default=None,
                     help=f"backtest / predict-model: {', '.join(MODELS)}; release: one of forecast/release.py CANDIDATES")
     ap.add_argument("--folds", nargs="*", help="backtest origins to run (default: all, incl. the December stress fold)")
+    ap.add_argument("--as-of", default="2025-11-30", help="sql-features: forecast origin (last day of known data)")
+    ap.add_argument("--check", action="store_true", help="sql-features: compare with the numpy features")
     ap.add_argument("--source", choices=["files", "db"], default="files",
                     help="where to read the sales history (baseline only)")
     a = ap.parse_args()
@@ -117,6 +120,9 @@ def main() -> None:
         if unknown:
             ap.error(f"unknown model {sorted(unknown)}; choose from {list(MODELS)}")
         (backtest_models(names, a.folds) if a.step == "backtest" else predict_models(names))
+    elif a.step == "sql-features":
+        from .sql_features import run as sql_features
+        sql_features(a.as_of, a.check)
     elif a.step == "release":
         from .release import release
         release(a.model[0] if a.model else None)

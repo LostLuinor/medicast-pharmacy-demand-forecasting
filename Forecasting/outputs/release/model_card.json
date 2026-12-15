@@ -1,15 +1,24 @@
 {
-  "model": "nb_glm_median",
-  "about": "NB GLM, median of the forecast distribution",
-  "model_folder": "outputs/models/nb_glm",
+  "model": "level3_mix",
+  "about": "Level 3 final model: equal mix of neural net + GRU + LightGBM (predictions/)",
+  "model_folder": "predictions",
   "chosen_by": "lowest WAPE on the 6 backtest windows among models with a sealed-window forecast",
   "scores": {
-    "WAPE (6 backtest windows)": 0.49408822895089916,
+    "WAPE (6 backtest windows)": 0.4845,
     "WAPE (December stress)": null,
     "chain-day WAPE": null,
-    "coverage of 80% bounds": 0.844635216408076
+    "coverage of 80% bounds": null
   },
   "candidates": [
+    {
+      "model": "level3_mix",
+      "about": "Level 3 final model: equal mix of neural net + GRU + LightGBM (predictions/)",
+      "WAPE (6 backtest windows)": 0.4845,
+      "WAPE (December stress)": null,
+      "chain-day WAPE": null,
+      "coverage of 80% bounds": null,
+      "has sealed-window forecast": true
+    },
     {
       "model": "nb_glm_median",
       "about": "NB GLM, median of the forecast distribution",
@@ -64,7 +73,7 @@
   "rows": 158464,
   "stores": 40,
   "drugs": 150,
-  "flagged_share": 0.15226802302100162,
-  "generated_at": "2026-12-15T10:58:35+00:00",
-  "code_commit": "71fd19d"
+  "flagged_share": 0.1332163772213247,
+  "generated_at": "2026-12-15T11:15:17+00:00",
+  "code_commit": "a230a42"
 }

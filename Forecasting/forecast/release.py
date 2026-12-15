@@ -28,6 +28,7 @@ RELEASE = C.OUT / "release"
 
 # name -> (model folder in outputs/models, key of its backtest WAPE in metrics.json, description)
 CANDIDATES = {
+    "level3_mix": ("level3_mix", "WAPE (backtest)", "Level 3 final model: equal mix of neural net + GRU + LightGBM (predictions/)"),
     "ensemble": ("ensemble", "WAPE (backtest)", "Ensemble of every model (notebooks/04_ensemble.ipynb)"),
     "nb_glm_median": ("nb_glm", "WAPE, median as point", "NB GLM, median of the forecast distribution"),
     "nb_glm_mean": ("nb_glm", "WAPE (backtest)", "NB GLM, mean of the forecast distribution"),
@@ -37,7 +38,13 @@ CANDIDATES = {
 }
 
 
+LEVEL3 = C.ROOT / "predictions"           # the Level 3 final model (forecast/predict.py, forecast/level3.py)
+
+
 def _metrics(folder: str) -> dict:
+    if folder == "level3_mix":
+        f = LEVEL3 / "model_info.json"
+        return {"WAPE (backtest)": json.loads(f.read_text())["backtest_wape"]} if f.is_file() else {}
     f = C.OUT / "models" / folder / "metrics.json"
     return json.loads(f.read_text()) if f.is_file() else {}
 
@@ -45,6 +52,9 @@ def _metrics(folder: str) -> dict:
 def _sealed_file(name: str) -> pd.DataFrame | None:
     """The candidate's sealed-window forecast with forecast, low, high and expected, or None if there is none."""
     folder = CANDIDATES[name][0]
+    if name == "level3_mix":
+        f = LEVEL3 / "test_predictions.csv"
+        return pd.read_csv(f, dtype={"store_id": str, "drug_id": str}).rename(columns={"date": "sale_date"}) if f.is_file() else None
     test = C.OUT / "models" / folder / "test_predictions.csv"
     if not test.is_file():
         return None
@@ -121,7 +131,7 @@ def release(model: str | None = None) -> dict:
     out.to_csv(RELEASE / "forecast.csv", index=False)
     row = table.set_index("model").loc[chosen]
     card = {
-        "model": chosen, "about": CANDIDATES[chosen][2], "model_folder": f"outputs/models/{CANDIDATES[chosen][0]}",
+        "model": chosen, "about": CANDIDATES[chosen][2], "model_folder": "predictions" if chosen == "level3_mix" else f"outputs/models/{CANDIDATES[chosen][0]}",
         "chosen_by": "lowest WAPE on the 6 backtest windows among models with a sealed-window forecast"
                      + (" (picked by hand)" if model else ""),
         "scores": {k: (None if pd.isna(v) else float(v)) for k, v in row.drop(["about", "has sealed-window forecast"]).items()},

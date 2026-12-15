@@ -1,3 +1,5 @@
 outputs/*.parquet
+outputs/backtest/
 outputs/features/
 __pycache__/
+.pytest_cache/

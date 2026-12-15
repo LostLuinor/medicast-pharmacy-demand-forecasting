@@ -1,0 +1,7 @@
+model,WAPE,vs baseline,inside 80% bounds
+seasonal_naive,0.704,+0.0%,79.7%
+same_weekday_mean4,0.567,+19.4%,80.1%
+smoothing,0.578,+17.9%,80.3%
+lgbm,0.508,+27.9%,79.9%
+blend,0.508,+27.8%,79.8%
+lgbm_reconciled,0.508,+27.8%,80.0%

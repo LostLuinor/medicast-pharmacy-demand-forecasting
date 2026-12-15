@@ -9,6 +9,7 @@ One row = one series x one target day t = o + h, h = 1..28.
 from __future__ import annotations
 
 import logging
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -22,9 +23,18 @@ CATEGORICAL = ["store_type", "region", "category"]
 
 
 def _nanstat(fn, a):
-    with np.errstate(all="ignore"), np.testing.suppress_warnings() as sup:
-        sup.filter(RuntimeWarning)
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         return fn(a, axis=1)
+
+
+def _group_nanmean(x: np.ndarray, codes: np.ndarray) -> np.ndarray:
+    """Mean of x over each group (ignoring NaN), broadcast back to every member. NaN if a group has no data."""
+    ok = ~np.isnan(x)
+    n = np.bincount(codes[ok], minlength=codes.max() + 1)
+    s = np.bincount(codes[ok], x[ok], minlength=codes.max() + 1)
+    with np.errstate(all="ignore"):
+        return np.where(n > 0, s / np.maximum(n, 1), np.nan)[codes]
 
 
 def _window(a: np.ndarray, end: int, n: int) -> np.ndarray:
@@ -45,6 +55,7 @@ def origin_features(p: Panel, o: int) -> dict[str, np.ndarray]:
     f["valid_days_28"] = (~np.isnan(w28)).sum(1).astype(np.float32)
     f["last_value"] = D[:, o]
     f["trend_28_91"] = f["mean_28"] / np.maximum(f["mean_91"], 0.1)
+    f["momentum_7_28"] = f["mean_7"] / np.maximum(f["mean_28"], 0.1)
 
     # stock-outs
     open28 = _window(p.open_, o, 28)
@@ -69,11 +80,16 @@ def origin_features(p: Panel, o: int) -> dict[str, np.ndarray]:
         f["ly_growth_28"] = np.full(len(D), np.nan, np.float32)
 
     # same drug across all stores, and the store across all drugs (helps series with little history)
-    m28 = np.nan_to_num(f["mean_28"])
     drug_codes = pd.factorize(p.series.drug_id)[0]
     store_codes = pd.factorize(p.series.store_id)[0]
-    drug_mean = np.bincount(drug_codes, m28) / np.bincount(drug_codes)
-    f["drug_mean_28_all_stores"] = drug_mean[drug_codes]
+    cat_store_codes = pd.factorize(p.series.store_id + "|" + p.series.category)[0]
+    f["drug_mean_28_all_stores"] = _group_nanmean(f["mean_28"], drug_codes)
+    f["store_cat_mean_28"] = _group_nanmean(f["mean_28"], cat_store_codes)   # typical level for this category here
+    f["store_mean_28"] = _group_nanmean(f["mean_28"], store_codes)           # store size
+    # cold start: what this drug sells at other stores, scaled to this store's size
+    with np.errstate(all="ignore"):
+        f["drug_level_scaled_to_store"] = (f["drug_mean_28_all_stores"] * f["store_mean_28"]
+                                           / np.nanmean(np.unique(f["store_mean_28"])))
     st28 = np.nansum(_window(D, o, 28), 1)
     st91 = np.nansum(_window(D, o - 28, 63), 1)
     s28 = np.bincount(store_codes, st28)
@@ -103,8 +119,8 @@ def build(p: Panel, o: int, only_existing: bool = True) -> pd.DataFrame:
         m = p.exists[:, t] if only_existing else np.ones(S, bool)
         k = -(-h // 7)
         lags = np.stack([p.demand[:, t - 7 * (k + j)] for j in range(4)])     # all on or before o
-        with np.errstate(all="ignore"), np.testing.suppress_warnings() as sup:
-            sup.filter(RuntimeWarning)
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
             sw_mean4 = np.nanmean(lags, 0)
             ly = p.demand[:, t - 364] if t - 364 >= 0 else np.full(S, np.nan)
             ly7 = np.nanmean(p.demand[:, max(t - 367, 0):max(t - 360, 1)], 1)
@@ -137,10 +153,18 @@ def build(p: Panel, o: int, only_existing: bool = True) -> pd.DataFrame:
         }
         out.append(pd.DataFrame({k: (v[m] if isinstance(v, np.ndarray) and len(v) == S else v)
                                  for k, v in cols.items()}))
+    out = [d for d in out if len(d)]
     df = pd.concat(out, ignore_index=True)
-    for c in CATEGORICAL:
-        df[c] = df[c].astype("category")
+    for c in CATEGORICAL:   # fixed category list, so tables from different origins line up
+        df[c] = pd.Categorical(df[c], categories=sorted(p.series[c].dropna().unique()))
+    f32 = [c for c in df.columns if df[c].dtype == np.float64]
+    df[f32] = df[f32].astype(np.float32)
     return df
+
+
+def build_many(p: Panel, origins: list[int]) -> pd.DataFrame:
+    """Stack the feature rows of several origins (used as training data)."""
+    return pd.concat([build(p, o) for o in origins], ignore_index=True)
 
 
 TARGET_COLS = ["y", "target_censored", "target_open"]

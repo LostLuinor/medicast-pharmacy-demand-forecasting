@@ -1,0 +1,8 @@
+slice,rows,units,seasonal_naive,same_weekday_mean4,smoothing,lgbm,blend,lgbm_reconciled
+all rows,921985,29522032,0.704,0.567,0.578,0.508,0.508,0.508
+promo days,28808,1869693,0.661,0.566,0.569,0.533,0.53,0.531
+holidays,19215,259946,2.056,1.822,1.75,0.659,0.683,0.727
+drugs that respond to illness,369979,19476204,0.7,0.568,0.579,0.507,0.507,0.508
+short history (<90 days),13413,216477,0.852,0.723,0.756,0.74,0.735,0.725
+after a recent stock-out,94164,4205582,0.856,0.629,0.657,0.565,0.566,0.565
+slow sellers (<1 unit/day),199808,100824,1.474,1.333,1.295,1.305,1.303,1.306

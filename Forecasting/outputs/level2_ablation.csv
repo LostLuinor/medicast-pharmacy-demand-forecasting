@@ -1,0 +1,3 @@
+variant,WAPE vs actual sales,WAPE on illness-sensitive drugs,WAPE on promo days,WAPE on holidays,WAPE vs true demand (open days),forecast / true demand,"forecast / true demand, series with a stock-out in the last 28 days"
+full,0.4965,0.4904,0.5264,0.6491,0.4679,0.9936,0.9707
+stock-outs counted as zero,0.4902,0.4838,0.5111,0.6366,0.4675,0.9644,0.918

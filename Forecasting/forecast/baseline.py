@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -28,8 +29,8 @@ def seasonal_naive(p: Panel, o: int, h: int) -> np.ndarray:
 def same_weekday_mean4(p: Panel, o: int, h: int) -> np.ndarray:
     k = -(-h // 7)
     lags = np.stack([p.y[:, o + h - 7 * (k + j)] for j in range(4)])
-    with np.errstate(all="ignore"), np.testing.suppress_warnings() as sup:
-        sup.filter(RuntimeWarning)
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         return np.nan_to_num(np.nanmean(lags, 0), nan=0.0)
 
 

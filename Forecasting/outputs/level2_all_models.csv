@@ -1,0 +1,31 @@
+model,about,WAPE,better_than_baseline,bias,chain_day_WAPE,inside_80pct_range
+mix_nn2_gru_lgb,equal mix: neural net v2 (56 d) + GRU + LightGBM median,0.4845,0.3115,-0.1313,0.1313,0.8039
+nn2_raw56_ens,"neural net v2: + raw last 56 days, 5 seeds",0.4861,0.3091,-0.1368,0.1368,0.802
+nn2_raw_ens,"neural net v2: + raw last 28 days, 5 seeds",0.4869,0.308,-0.1386,0.1386,0.8009
+seq_gru,GRU sequence model over the last 112 days,0.4877,0.3069,-0.1263,0.1263,0.8035
+seq_transformer,Transformer sequence model over the last 112 days,0.4886,0.3056,-0.1193,0.1196,0.799
+lgb_l1_sales,"LightGBM, median sales",0.4899,0.3038,-0.131,0.131,0.8006
+nn_median_sales_s2,"same neural net, another seed",0.49,0.3037,-0.1411,0.1411,0.7993
+nn_median_sales,"neural net (MLP + embeddings), median sales",0.4903,0.3033,-0.1374,0.1376,0.7989
+xgb_median_sales,"XGBoost, median sales",0.4912,0.302,-0.1108,0.1108,0.8009
+lgb_l1_demand,"LightGBM, median demand",0.4918,0.301,-0.0974,0.0974,0.7999
+lgb_l1_sales_small,"LightGBM, median sales, smaller trees",0.4941,0.2979,-0.1366,0.1366,0.803
+lgb_tweedie_sales,"LightGBM, mean sales",0.4981,0.2921,-0.0171,0.0361,0.7975
+lgbm,"LightGBM, mean demand (tweedie)",0.5077,0.2785,0.0292,0.0402,0.7986
+blend,LightGBM + smoothing,0.5077,0.2784,0.026,0.0383,0.7975
+lgbm_reconciled,LightGBM scaled to chain totals,0.5079,0.2782,0.026,0.04,0.8005
+nhits,N-HiTS (neuralforecast),0.524,0.2553,-0.1313,0.15,
+chronos_bolt_base,"Chronos-Bolt base, pre-trained, zero-shot",0.5242,0.2551,-0.1093,0.1398,
+chronos_bolt_small,"Chronos-Bolt small, pre-trained, zero-shot",0.5265,0.2518,-0.092,0.1307,
+tide,TiDE,0.5378,0.2357,-0.1111,0.1399,
+tft,Temporal Fusion Transformer,0.5406,0.2317,-0.1392,0.1868,
+cat_median_sales,"CatBoost, median sales",0.5437,0.2274,-0.2897,0.2897,0.7979
+same_weekday_mean4,mean of the last 4 same weekdays,0.5673,0.1938,-0.0269,0.0862,0.8006
+crostonsba,Croston SBA (intermittent),0.5676,0.1934,-0.0194,0.1264,
+autotheta,Theta,0.5772,0.1798,0.0425,0.067,
+smoothing,exponential smoothing per series,0.578,0.1786,-0.0243,0.0858,0.8029
+adida,ADIDA (intermittent),0.5902,0.1612,0.0085,0.1149,
+imapa,IMAPA (intermittent),0.5902,0.1612,0.0085,0.1149,
+tsb,TSB (intermittent),0.5914,0.1595,-0.0056,0.1201,
+autoets,ETS (statsforecast),0.5996,0.1478,0.1069,0.1139,
+seasonal_naive,baseline: same weekday last week,0.7037,0.0,-0.0168,0.0883,0.797

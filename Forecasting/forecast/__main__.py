@@ -1,4 +1,4 @@
-"""python -m forecast [baseline|features|leakcheck] [--source files|db]"""
+"""python -m forecast [baseline|features|leakcheck|level2|compare|ablation|predict|score] [--source files|db]"""
 from __future__ import annotations
 
 import argparse
@@ -44,7 +44,7 @@ def leakcheck() -> None:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     ap = argparse.ArgumentParser(prog="python -m forecast")
-    ap.add_argument("step", choices=["baseline", "features", "leakcheck"])
+    ap.add_argument("step", choices=["baseline", "features", "leakcheck", "level2", "compare", "ablation", "predict", "score"])
     ap.add_argument("--source", choices=["files", "db"], default="files",
                     help="where to read the sales history (baseline only)")
     a = ap.parse_args()
@@ -54,6 +54,21 @@ def main() -> None:
         run(a.source)
     elif a.step == "features":
         features_for_backtests()
+    elif a.step == "level2":
+        from .evaluate import run as level2
+        level2()
+    elif a.step == "compare":
+        from .compare import run as compare
+        compare()
+    elif a.step == "ablation":
+        from .ablation import run as ablation
+        ablation()
+    elif a.step == "predict":
+        from .predict import predict
+        predict()
+    elif a.step == "score":
+        from .predict import score
+        score()
     else:
         leakcheck()
     logging.info("done in %.0fs", time.time() - t0)

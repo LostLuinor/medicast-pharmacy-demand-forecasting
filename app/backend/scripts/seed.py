@@ -2,7 +2,7 @@
 
 Run from app/backend/ after `alembic upgrade head`:
     python -m scripts.seed            # refuses if the tables already hold data
-    python -m scripts.seed --reset    # empties all 8 tables first, then reloads
+    python -m scripts.seed --reset    # empties all the tables first, then reloads
 
 Sources (DATASET_DIR): stores.parquet, drugs.parquet, sales_history.parquet, test_inputs.parquet.
 Everything about people (employees, users, customers), store addresses and phone numbers is synthetic.
@@ -26,7 +26,10 @@ from app.security import hash_password
 
 SEED = 42
 EMAIL_DOMAIN = "medicast.example"  # reserved domain, never routes to real mailboxes
-TABLES = "daily_sales, inventory, app_user, customer, employee, store, drug, organisation"
+TABLES = (
+    "stock_adjustment, auth_session, user_store_access, daily_sales, inventory, app_user, "
+    "customer, employee, store, drug, organisation"
+)
 
 # Approximate city centre (lat, lon) and main pincode.
 CITY_GEO: dict[str, tuple[float, float, str]] = {
@@ -94,6 +97,11 @@ def phone(rng: random.Random) -> str:
     return f"+91 {rng.choice('6789')}{rng.randint(0, 999_999_999):09d}"
 
 
+def phone_for(key: str) -> str:
+    """A stable synthetic phone number for a given key."""
+    return phone(random.Random(f"{SEED}:{key}"))
+
+
 def email_for(name: str, n: int) -> str:
     local = ".".join(p.lower() for p in name.replace(".", " ").split() if p.isalpha())
     return f"{local}.{n}@{EMAIL_DOMAIN}"
@@ -103,6 +111,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true", help="empty all MediCast tables before loading")
     args = ap.parse_args()
+
+    from scripts import seed_access  # imported here: it imports helpers from this module
 
     data = settings.dataset_path
     rng = random.Random(SEED)
@@ -310,10 +320,16 @@ def main() -> None:
                         "birth_year": rng.randint(1940, 2008),
                         "city": store_city[sid],
                         "home_store_id": sid,
+                        "registered_on": fake.date_between(date(2023, 12, 4), date(2025, 11, 30)),
                     }
                 )
         conn.execute(insert(Customer), customers)
         log(f"Customers: {len(customers)}")
+
+        seed_access.apply(conn)
+        conn.execute(text("REFRESH MATERIALIZED VIEW store_day_sales"))
+        conn.execute(text("REFRESH MATERIALIZED VIEW stockout_day"))
+        log("Refreshed sales rollups")
 
     with engine.begin() as conn:
         conn.execute(text("ANALYZE"))

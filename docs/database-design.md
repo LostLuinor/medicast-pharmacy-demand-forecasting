@@ -1,17 +1,7 @@
-# MediCast database design (PostgreSQL 16) — simple version
+# MediCast database design (PostgreSQL 16)
 
-Status: **draft for review**. Nothing has been created yet.
-
-Scope: a working web app over the processed dataset. Out of scope for now: illness/disease and holiday tables,
-transactions/payments, purchase orders, and ML/prediction tables. These can be added later as new migrations
-without changing the tables below. The ML training code can still read the parquet files directly.
-
-## Approach
-- PostgreSQL 16 in Docker, one database `medicast`, default `public` schema.
-- Tables defined as SQLAlchemy 2.0 models, created through Alembic migrations.
-- Integer identity primary keys; the dataset codes (`S01`, `D001`) are kept as unique `code` columns.
-- `created_at` / `updated_at` (timestamptz) on every table except `daily_sales`.
-- One re-runnable seed script loads the parquet files (bulk `COPY`) and generates synthetic people.
+Created by the Alembic migrations in `app/backend/alembic/versions/` (`0001` core tables, `0002` access and
+application tables) and filled by `scripts/seed.py`. All people data is synthetic.
 
 ## Diagram
 
@@ -19,25 +9,57 @@ without changing the tables below. The ML training code can still read the parqu
 erDiagram
   ORGANISATION ||--o{ STORE : owns
   ORGANISATION ||--o{ EMPLOYEE : employs
-  STORE ||--o{ EMPLOYEE : "works at"
+  STORE ||--o{ EMPLOYEE : "is base of"
   EMPLOYEE |o--o| APP_USER : "logs in as"
+  APP_USER ||--o{ USER_STORE_ACCESS : "may see"
+  STORE ||--o{ USER_STORE_ACCESS : "visible to"
+  APP_USER ||--o{ AUTH_SESSION : "signed in as"
   STORE ||--o{ CUSTOMER : "home store"
   STORE ||--o{ INVENTORY : stocks
   DRUG ||--o{ INVENTORY : ""
   INVENTORY ||--o{ DAILY_SALES : "daily history"
+  INVENTORY ||--o{ STOCK_ADJUSTMENT : "counted in"
 ```
 
-## Tables (8)
+## Tables
 
-| Table | Columns | Rows / source |
+| Table | Key columns | Rows / source |
 |---|---|---|
-| `organisation` | **id**, name (`MediCast`), hq_address, hq_city, hq_state, phone, email, website | 1 |
-| `store` | **id**, organisation_id → organisation, code UQ (`S01`), name (`MediCast Pune`), store_type (`chain`, `independent`, `govt_generic`, `hospital`), region, address_line, city, state, pincode, latitude, longitude, phone, catchment_population, lead_time_days, is_active | 40 from `stores.parquet`; address, pincode, phone generated; lat/long = approx. city centre |
-| `drug` | **id**, code UQ (`D001`), name, category, launch_date, shelf_life_weeks, list_price_inr, is_active | 150 from `drugs.parquet` |
-| `inventory` | **id**, store_id → store, drug_id → drug, UQ(store_id, drug_id), current_stock, reorder_level, first_stocked_on, last_updated_at | 5,696 store-drug pairs. `current_stock` = the last `closing_stock` in the history. Also acts as "which store stocks which drug" |
-| `daily_sales` | **store_id**, **drug_id**, **sale_date** (PK), units_sold, closing_stock, unit_price, promo_flag, is_open; FK (store_id, drug_id) → inventory | 3,896,143 from `sales_history.parquet`. Read-only training data |
-| `employee` (workers) | **id**, organisation_id → organisation, store_id → store (NULL = head office), employee_code UQ, full_name, role (`store_manager`, `pharmacist`, `assistant`, `admin`), email UQ, phone, hired_on, is_active | Synthetic: about 3–4 per store + a few head-office staff |
-| `app_user` | **id**, employee_id → employee UQ NULL, email UQ, password_hash, role (`admin`, `store_manager`, `pharmacist`, `viewer`), is_active, last_login_at | Synthetic, one per employee who needs a login |
-| `customer` | **id**, organisation_id → organisation, customer_code UQ, full_name, phone, email, gender, birth_year, city, home_store_id → store | Synthetic |
+| `organisation` | **id**, name, HQ details | 1 |
+| `store` | **id**, code UQ, name, store_type, region, city, lead_time_days | 40 from the dataset |
+| `drug` | **id**, code UQ, name UQ, category, list_price_inr, shelf_life_weeks | 150 from the dataset |
+| `inventory` | **id**, UQ(store_id, drug_id), current_stock, reorder_level, first_stocked_on | 5,696 |
+| `daily_sales` | **store_id, drug_id, sale_date**, units_sold, closing_stock, unit_price, promo_flag, is_open | 3,896,143, load-only |
+| `employee` | **id**, store_id (base store, NULL = not tied to one), employee_code UQ, role, email UQ | synthetic |
+| `app_user` | **id**, employee_id UQ, email UQ, password_hash, role, **all_stores**, is_active | synthetic |
+| `user_store_access` | **user_id, store_id** | the stores a login may see when `all_stores` is false |
+| `auth_session` | **token_hash**, user_id, expires_at | one per signed-in browser |
+| `stock_adjustment` | **id**, inventory_id, user_id, old_count, new_count, note, created_at | audit trail of stock counts |
+| `customer` | **id**, customer_code UQ, full_name, phone, home_store_id, **registered_on** | synthetic |
 
-Indexes: `daily_sales` PK (store_id, drug_id, sale_date) + index on `sale_date`; FK columns indexed.
+## Store access
+
+`employee.store_id` says where a person works. It does **not** grant access. A login sees every store when
+`app_user.all_stores` is true, and otherwise exactly the rows in `user_store_access`. This lets an area manager
+cover several stores, or a pharmacist cover a second one, without changing where they are based.
+Roles (`admin`, `area_manager`, `store_manager`, `pharmacist`, `viewer`) decide which actions are allowed.
+
+## Rollups (materialized views)
+
+| View | Contents | Why |
+|---|---|---|
+| `store_day_sales` | units, value, open flag per store per day (29,120 rows) | dashboard totals and trends without scanning 3.9M rows |
+| `stockout_day` | store, drug, date where an open store had nothing to sell (128,899 rows) | needs a window over the whole history, about 2 s to compute |
+
+Sales history is load-only, so they are refreshed by `scripts/seed.py`. Refresh them after any other load into
+`daily_sales`.
+
+## Indexes on the large table
+
+`daily_sales`: primary key `(store_id, drug_id, sale_date)`, plus `(sale_date)` and `(drug_id, sale_date)`.
+Arbitrary date ranges are aggregated from this table directly; the API raises `work_mem` to 32 MB for it.
+
+## Not modelled yet
+
+Illness and holiday data, purchase orders, payments and forecast output. The forecasting code reads the
+parquet files or `daily_sales` directly.

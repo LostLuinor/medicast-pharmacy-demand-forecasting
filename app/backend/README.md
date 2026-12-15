@@ -1,34 +1,39 @@
 # MediCast backend
 
-PostgreSQL 16 (Docker) + SQLAlchemy/Alembic, ready for FastAPI. Table design: [../../docs/database-design.md](../../docs/database-design.md).
-
-## First-time setup (from `app/backend/`)
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
-Copy-Item .env.example .env        # then set POSTGRES_PASSWORD
-docker compose up -d               # starts medicast-db on localhost:5432
-.\.venv\Scripts\alembic upgrade head
-.\.venv\Scripts\python -m scripts.seed
-```
-
-The seed loads the processed dataset (40 stores, 150 drugs, 5,696 inventory rows, 3.9M daily sales) and generates
-synthetic employees, users and customers. It takes about 2 minutes. If `SEED_USER_PASSWORD` is empty it generates one
-and writes it to `.env`. Every seed user logs in with that password (local development only).
-
-- Reload from scratch: `python -m scripts.seed --reset`
-- Schema change: edit `app/models.py`, then `alembic revision --autogenerate -m "..."` and `alembic upgrade head`
-- psql shell: `docker exec -it medicast-db psql -U medicast -d medicast`
-- Stop: `docker compose down` (data is kept in the `medicast_pgdata` volume)
+FastAPI + PostgreSQL 16. Setup and run commands are in the [root README](../../README.md); table design is in
+[database-design.md](../../docs/database-design.md). Interactive API docs: `/api/docs`.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `app/config.py` | Settings read from `.env` |
-| `app/db.py` | Engine, session, `get_db` FastAPI dependency |
-| `app/models.py` | The 8 tables |
-| `app/security.py` | Password hashing (scrypt) |
+| `app/main.py` | App, error handling, serves the built frontend |
+| `app/deps.py` | Sign-in check, **store access**, date period (every data endpoint uses these) |
+| `app/permissions.py` | What each role may do |
+| `app/queries.py` | Shared SQL |
+| `app/routers/` | One module per area |
 | `alembic/versions/` | Migrations |
-| `scripts/seed.py` | Data loader |
+| `scripts/seed.py`, `scripts/seed_access.py` | Data loader; store access and area managers |
+| `tests/` | API tests against a throwaway database |
+
+## Endpoints (under `/api`)
+
+| Endpoint | What |
+|---|---|
+| `POST auth/login`, `auth/logout`, `auth/password`, `GET auth/me` | Sessions |
+| `GET dashboard` | KPIs, trend with previous period, categories, top drugs, store comparison, alerts |
+| `GET inventory`, `inventory/export.csv`, `inventory/adjustments`, `PATCH inventory/{id}` | Stock and stock counts |
+| `GET drugs`, `drugs/{code}`, `stores`, `stores/{code}` | Catalogue and stores |
+| `GET`, `POST customers` | Customers |
+| `GET team`, `POST team/logins`, `PUT team/logins/{id}`, `PUT team/employees/{id}/home-store` | Staff and access |
+| `GET health`, `version` | Operations |
+
+Filters are query parameters: `store_id`, `region`, `store_type`, `category` (all repeatable), `from`, `to`.
+Asking for a store you cannot access returns `403`. Writes need the header `X-Requested-With: medicast`.
+
+## Other commands (from `app/backend/`)
+
+- Reload all data from scratch: `python -m scripts.seed --reset`
+- Schema change: edit `app/models.py`, then `alembic revision --autogenerate -m "..."` and `alembic upgrade head`
+- psql shell: `docker exec -it medicast-db psql -U medicast -d medicast`
+- Stop the database: `docker compose down` (data stays in the `medicast_pgdata` volume)

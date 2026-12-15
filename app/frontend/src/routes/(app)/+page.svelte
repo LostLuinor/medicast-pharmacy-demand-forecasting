@@ -1,96 +1,47 @@
 <script lang="ts">
-	import Chart from '#lib/components/Chart.svelte';
+	import { apiUrl } from '#lib/api.ts';
+	import { barChart, bucketTitle, trendChart, COMPARE, SERIES_1, type Measure } from '#lib/charts.ts';
+	import ChartCard from '#lib/components/ChartCard.svelte';
+	import DataState from '#lib/components/DataState.svelte';
+	import FilterBar from '#lib/components/FilterBar.svelte';
 	import StatCard from '#lib/components/StatCard.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { barChart, lineChart } from '#lib/charts.ts';
-	import { daysOfCover, fmtChange, fmtINR, fmtInt, stockStatus } from '#lib/format.ts';
-	import { RANGES, inScope, stockedBy, sum, weeklyTotals } from '#lib/scope.ts';
+	import { filters } from '#lib/filters.svelte.ts';
+	import { fmtChange, fmtDate, fmtINR, fmtInt } from '#lib/format.ts';
+	import { useQuery } from '#lib/query.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import type { PageProps } from './$types';
+	import type { Dashboard, Granularity } from '#lib/types.ts';
 
-	let { data }: PageProps = $props();
+	let measure = $state<Measure>('value');
+	let granularity = $state<Granularity | 'auto'>('auto');
 
-	let range = $state<number>(52);
-
-	const store = $derived(data.stores.find((s) => s.id === session.storeId) ?? null);
-	const drugById = $derived(new Map(data.drugs.map((d) => [d.id, d])));
-	const storeById = $derived(new Map(data.stores.map((s) => [s.id, s])));
-
-	const weeks = $derived(weeklyTotals(inScope(data.storeWeeks, session.storeId)));
-	const last4 = $derived(weeks.slice(-4));
-	const prev4 = $derived(weeks.slice(-8, -4));
-	const units4 = $derived(sum(last4.map((w) => w.units)));
-	const value4 = $derived(sum(last4.map((w) => w.value)));
-
-	const inventory = $derived(stockedBy(inScope(data.inventory, session.storeId), data.meta.data_as_of));
-	const withStatus = $derived(inventory.map((i) => ({ ...i, status: stockStatus(i), cover: daysOfCover(i) })));
-	const outCount = $derived(withStatus.filter((i) => i.status === 'out').length);
-	const lowCount = $derived(withStatus.filter((i) => i.status === 'low').length);
-	const stockoutDays = $derived(sum(inventory.map((i) => i.stockout_days_28d)));
-	const customers = $derived(inScope(data.customers, session.storeId).length);
-
-	const shown = $derived(range === Infinity ? weeks : weeks.slice(-range));
-	const trend = $derived(
-		lineChart(
-			shown.map((w) => w.week),
-			shown.map((w) => w.units),
-			'Units sold'
-		)
+	const query = useQuery<Dashboard>(() =>
+		apiUrl('/dashboard', {
+			store_id: filters.storeIds,
+			category: filters.categories,
+			granularity,
+			...filters.dates
+		})
 	);
+	const d = $derived(query.data);
+	const k = $derived(d?.kpis);
 
-	// Top drugs and categories by units sold in the last 28 days.
-	const topDrugs = $derived.by(() => {
-		const byDrug = new Map<number, number>();
-		for (const i of inventory) byDrug.set(i.drug_id, (byDrug.get(i.drug_id) ?? 0) + i.units_28d);
-		return [...byDrug.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-	});
-	const topDrugsChart = $derived(
-		barChart(
-			topDrugs.map(([id]) => drugById.get(id)?.name ?? ''),
-			topDrugs.map(([, u]) => u),
-			'Units (28 days)'
-		)
+	const fmtMeasure = $derived(measure === 'value' ? fmtINR : fmtInt);
+	const measureName = $derived(measure === 'value' ? 'Sales value' : 'Units sold');
+	const compare = $derived(!!d?.period.previous);
+	const stockTotal = $derived(k?.stocked || 1);
+	const stockBands = $derived(
+		k
+			? [
+					{ status: 'out' as const, n: k.out_of_stock },
+					{ status: 'low' as const, n: k.low_stock },
+					{ status: 'ok' as const, n: k.stocked - k.low_stock - k.out_of_stock }
+				]
+			: []
 	);
-
-	const topCategories = $derived.by(() => {
-		const byCat = new Map<string, number>();
-		for (const i of inventory) {
-			const c = drugById.get(i.drug_id)?.category ?? 'Other';
-			byCat.set(c, (byCat.get(c) ?? 0) + i.units_28d);
-		}
-		return [...byCat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-	});
-	const categoryChart = $derived(
-		barChart(
-			topCategories.map(([c]) => c),
-			topCategories.map(([, u]) => u),
-			'Units (28 days)'
-		)
-	);
-
-	// Items that need attention first: out of stock, then lowest days of cover.
-	const alerts = $derived(
-		withStatus
-			.filter((i) => i.status !== 'ok')
-			.sort((a, b) => (a.status === b.status ? (a.cover ?? 1e9) - (b.cover ?? 1e9) : a.status === 'out' ? -1 : 1))
-			.slice(0, 8)
-	);
-
-	// All-stores view: rank stores by last-4-week units.
-	const storeRanking = $derived.by(() => {
-		if (session.storeId !== null) return [];
-		const cutoff = last4[0]?.week ?? '';
-		const byStore = new Map<number, number>();
-		for (const r of data.storeWeeks) if (r.week >= cutoff) byStore.set(r.store_id, (byStore.get(r.store_id) ?? 0) + r.units);
-		return [...byStore.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-	});
-	const storeChart = $derived(
-		barChart(
-			storeRanking.map(([id]) => storeById.get(id)?.name.replace('MediCast ', '') ?? ''),
-			storeRanking.map(([, u]) => u),
-			'Units (4 weeks)'
-		)
-	);
+	const storeMax = $derived(Math.max(1, ...(d?.stores.map((s) => s[measure]) ?? [])));
+	const rankedStores = $derived([...(d?.stores ?? [])].sort((a, b) => b[measure] - a[measure]));
+	let showAllStores = $state(false);
 </script>
 
 <svelte:head><title>Dashboard · MediCast</title></svelte:head>
@@ -98,111 +49,225 @@
 <div class="page-header">
 	<div>
 		<h1>Dashboard</h1>
-		<p>{store ? `${store.name} · ${store.city}, ${store.state}` : 'All MediCast stores'} · last 4 weeks unless noted</p>
+		<p>
+			{#if d}{d.store_count} {d.store_count === 1 ? 'store' : 'stores'} · {fmtDate(d.period.from)} – {fmtDate(d.period.to)}
+				{#if d.period.previous}· compared with {fmtDate(d.period.previous.from)} – {fmtDate(d.period.previous.to)}{/if}
+			{:else}Sales and stock for your stores{/if}
+		</p>
 	</div>
 </div>
 
-<div class="stack">
-	<div class="grid kpis">
-		<StatCard label="Units sold" value={fmtInt(units4)} change={fmtChange(units4, sum(prev4.map((w) => w.units)))} hint="vs previous 4 weeks" />
-		<StatCard label="Sales value" value={fmtINR(value4)} change={fmtChange(value4, sum(prev4.map((w) => w.value)))} hint="vs previous 4 weeks" />
-		<StatCard label="Items low or out of stock" value={fmtInt(lowCount + outCount)} hint={`${fmtInt(outCount)} out of stock · ${fmtInt(inventory.length)} items stocked`} />
-		<StatCard label="Stock-out days" value={fmtInt(stockoutDays)} hint="item-days with no stock, last 28 days" />
-		<StatCard label="Customers" value={fmtInt(customers)} hint="registered" />
-	</div>
+<FilterBar stores dates categories />
 
-	<div class="card">
-		<div class="card-header">
-			<div>
-				<h2>Weekly units sold</h2>
-				<p>{store ? store.name : 'All stores'}</p>
+<DataState {query}>
+	{#if d && k}
+		<div class="stack">
+			<div class="grid kpis">
+				<StatCard label="Sales value" value={fmtINR(k.value)} change={fmtChange(k.value, k.prev_value)} hint={compare ? 'vs previous period' : ''} />
+				<StatCard label="Units sold" value={fmtInt(k.units)} change={fmtChange(k.units, k.prev_units)} hint={`${fmtInt(k.units / d.period.days)} a day`} />
+				<StatCard label="Stock-out days" value={fmtInt(k.stockout_days)} hint="item-days with nothing to sell" />
+				<StatCard label="Low or out of stock now" value={fmtInt(k.low_stock + k.out_of_stock)} hint={`of ${fmtInt(k.stocked)} stocked items`} />
+				{#if k.customers !== null}
+					<StatCard label="Customers" value={fmtInt(k.customers)} hint={`${fmtInt(k.new_customers ?? 0)} joined in this period`} />
+				{/if}
 			</div>
-			<div class="segmented" role="group" aria-label="Time range">
-				{#each RANGES as r (r.label)}
-					<button aria-pressed={range === r.weeks} onclick={() => (range = r.weeks)}>{r.label}</button>
-				{/each}
-			</div>
-		</div>
-		<Chart config={trend} height={280} label="Weekly units sold" />
-	</div>
 
-	<div class="grid two">
-		<div class="card">
-			<div class="card-header"><div><h2>Top 10 drugs</h2><p>Units sold, last 28 days</p></div></div>
-			<Chart config={topDrugsChart} height={320} label="Top 10 drugs by units sold" />
-		</div>
-		<div class="card">
-			<div class="card-header"><div><h2>Top categories</h2><p>Units sold, last 28 days</p></div></div>
-			<Chart config={categoryChart} height={320} label="Top categories by units sold" />
-		</div>
-	</div>
-
-	<div class="grid two">
-		<div class="card flush">
-			<div class="card-header">
-				<div><h2>Needs attention</h2><p>Out of stock or at/below reorder level</p></div>
-				<a href="/inventory" class="small">View inventory →</a>
-			</div>
-			<div class="table-wrap">
-				<table class="data">
-					<thead>
-						<tr>
-							<th>Drug</th>
-							{#if !store}<th>Store</th>{/if}
-							<th class="num">In stock</th>
-							<th class="num">Days of cover</th>
-							<th>Status</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each alerts as a (a.id)}
-							<tr>
-								<td><a href="/drugs/{drugById.get(a.drug_id)?.code}">{drugById.get(a.drug_id)?.name}</a></td>
-								{#if !store}<td class="small">{storeById.get(a.store_id)?.name}</td>{/if}
-								<td class="num">{fmtInt(a.current_stock)}</td>
-								<td class="num">{a.cover === null ? '—' : a.cover.toFixed(1)}</td>
-								<td><StatusBadge status={a.status} /></td>
-							</tr>
-						{:else}
-							<tr><td colspan="5" class="empty">Everything is in stock.</td></tr>
+			<ChartCard
+				title={measureName}
+				subtitle={`By ${d.period.granularity}`}
+				config={trendChart(d.trend, measure, d.period.granularity, fmtMeasure)}
+				columns={['Period', 'This period', ...(compare ? ['Previous period'] : [])]}
+				rows={d.trend.map((p) => [
+					bucketTitle(p, d.period.granularity),
+					fmtMeasure(p[measure]),
+					...(compare ? [fmtMeasure(p[`prev_${measure}`] ?? 0)] : [])
+				])}
+				legend={compare ? [{ label: 'This period', color: SERIES_1 }, { label: 'Previous period', color: COMPARE }] : []}
+				height={300}
+			>
+				{#snippet controls()}
+					<div class="segmented" role="group" aria-label="Measure">
+						<button aria-pressed={measure === 'value'} onclick={() => (measure = 'value')}>Value</button>
+						<button aria-pressed={measure === 'units'} onclick={() => (measure = 'units')}>Units</button>
+					</div>
+					<div class="segmented" role="group" aria-label="Group by">
+						{#each ['auto', 'day', 'week', 'month'] as const as g (g)}
+							<button aria-pressed={granularity === g} onclick={() => (granularity = g)}>{g[0].toUpperCase() + g.slice(1)}</button>
 						{/each}
-					</tbody>
-				</table>
-			</div>
-		</div>
+					</div>
+				{/snippet}
+			</ChartCard>
 
-		{#if !store}
-			<div class="card">
-				<div class="card-header"><div><h2>Top 10 stores</h2><p>Units sold, last 4 weeks</p></div></div>
-				<Chart config={storeChart} height={320} label="Top 10 stores by units sold" />
+			<div class="grid main-side reverse">
+				<div class="card">
+					<div class="card-header"><div><h2>Stock health</h2><p>{fmtInt(k.stocked)} items right now</p></div></div>
+					<div class="meter" aria-hidden="true">
+						{#each stockBands as b (b.status)}
+							{#if b.n}<span class={b.status} style:flex-grow={b.n / stockTotal}></span>{/if}
+						{/each}
+					</div>
+					<ul class="bands">
+						{#each stockBands as b (b.status)}
+							<li>
+								<a href="/inventory?status={b.status}">
+									<StatusBadge status={b.status} />
+									<strong class="num">{fmtInt(b.n)}</strong>
+									<span class="muted small num">{Math.round((b.n / stockTotal) * 100)}%</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
+				<div class="card flush">
+					<div class="card-header">
+						<div><h2>Needs attention</h2><p>Out of stock first, then best sellers running low</p></div>
+						<a href="/inventory" class="small">View inventory →</a>
+					</div>
+					<div class="table-wrap">
+						<table class="data">
+							<thead>
+								<tr>
+									<th>Drug</th>
+									{#if d.store_count > 1}<th>Store</th>{/if}
+									<th class="num">In stock</th>
+									<th class="num">Days of cover</th>
+									<th>Status</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each d.alerts as a (a.id)}
+									<tr>
+										<td><a href="/drugs/{a.drug_code}">{a.drug_name}</a></td>
+										{#if d.store_count > 1}<td class="small">{a.store_name}</td>{/if}
+										<td class="num">{fmtInt(a.current_stock)}</td>
+										<td class="num">{a.days_of_cover ?? '—'}</td>
+										<td><StatusBadge status={a.status} /></td>
+									</tr>
+								{:else}
+									<tr><td colspan="5" class="empty">Everything is in stock.</td></tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
 			</div>
-		{:else}
-			<div class="card">
-				<div class="card-header"><div><h2>Store details</h2></div><a href="/stores/{store.code}" class="small">Open store →</a></div>
-				<dl class="facts">
-					<dt>Address</dt><dd>{store.address_line}, {store.city} {store.pincode}</dd>
-					<dt>Region</dt><dd>{store.region}</dd>
-					<dt>Phone</dt><dd>{store.phone}</dd>
-					<dt>Supplier lead time</dt><dd>{store.lead_time_days} days</dd>
-					<dt>Catchment population</dt><dd>{fmtInt(store.catchment_population)}</dd>
-					<dt>Items stocked</dt><dd>{fmtInt(inventory.length)}</dd>
-				</dl>
+
+			<div class="grid two">
+				<ChartCard
+					title="Top 10 drugs"
+					subtitle="Units sold in this period"
+					config={barChart(d.top_drugs.map((x) => x.name), d.top_drugs.map((x) => x.units), 'units')}
+					columns={['Drug', 'Units', 'Sales value']}
+					rows={d.top_drugs.map((x) => [x.name, fmtInt(x.units), fmtINR(x.value)])}
+					empty={!d.top_drugs.length}
+					height={320}
+				/>
+				<ChartCard
+					title="Top categories"
+					subtitle="Units sold in this period"
+					config={barChart(d.categories.slice(0, 10).map((x) => x.category), d.categories.slice(0, 10).map((x) => x.units), 'units')}
+					columns={['Category', 'Units', 'Sales value']}
+					rows={d.categories.map((x) => [x.category, fmtInt(x.units), fmtINR(x.value)])}
+					empty={!d.categories.length}
+					height={320}
+				/>
 			</div>
-		{/if}
-	</div>
-</div>
+
+			{#if d.store_count > 1}
+				<div class="card flush">
+					<div class="card-header">
+						<div><h2>Stores compared</h2><p>Ranked by {measureName.toLowerCase()} in this period</p></div>
+						{#if d.stores.length > 10}
+							<button class="btn small" onclick={() => (showAllStores = !showAllStores)}>
+								{showAllStores ? 'Show top 10' : `Show all ${d.stores.length}`}
+							</button>
+						{/if}
+					</div>
+					<div class="table-wrap">
+						<table class="data">
+							<thead>
+								<tr>
+									<th>Store</th>
+									<th class="bar-col">{measureName}</th>
+									<th class="num">Units sold</th>
+									<th class="num">Sales value</th>
+									<th class="num">Units vs previous</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each showAllStores ? rankedStores : rankedStores.slice(0, 10) as s (s.id)}
+									{@const change = fmtChange(s.units, s.prev_units)}
+									<tr>
+										<td><a href="/stores/{s.code}">{s.name}</a></td>
+										<td class="bar-col"><span class="bar" style:width="{(s[measure] / storeMax) * 100}%"></span></td>
+										<td class="num">{fmtInt(s.units)}</td>
+										<td class="num">{fmtINR(s.value)}</td>
+										<td class="num {change?.dir ?? ''}">{change?.text ?? '—'}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			{/if}
+		</div>
+	{/if}
+</DataState>
+
+{#if !d && !query.loading && !session.stores.length}<div class="card empty">No stores.</div>{/if}
 
 <style>
-	.facts {
+	.meter {
+		display: flex;
+		gap: 2px;
+		height: 12px;
+		margin-bottom: 14px;
+	}
+	.meter span {
+		flex-basis: 0;
+		min-width: 4px;
+		border-radius: 3px;
+	}
+	.meter .out {
+		background: var(--critical);
+	}
+	.meter .low {
+		background: var(--warning);
+	}
+	.meter .ok {
+		background: var(--good);
+	}
+	.bands {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.bands a {
 		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: 10px 20px;
-		margin: 0;
+		grid-template-columns: 1fr auto 44px;
+		align-items: center;
+		justify-items: start;
+		gap: 10px;
+		padding: 8px 6px;
+		border-radius: 6px;
+		color: inherit;
+		text-decoration: none;
 	}
-	dt {
-		color: var(--ink-2);
+	.bands a:hover {
+		background: var(--surface-2);
 	}
-	dd {
-		margin: 0;
+	.bands .num {
+		justify-self: end;
+	}
+	.bar-col {
+		width: 36%;
+		min-width: 140px;
+	}
+	.bar {
+		display: block;
+		height: 10px;
+		border-radius: 0 4px 4px 0;
+		background: var(--series-1);
 	}
 </style>

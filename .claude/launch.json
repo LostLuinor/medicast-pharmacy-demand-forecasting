@@ -2,6 +2,12 @@
 	"version": "0.0.1",
 	"configurations": [
 		{
+			"name": "backend",
+			"runtimeExecutable": "app/backend/.venv/Scripts/python.exe",
+			"runtimeArgs": ["-m", "uvicorn", "app.main:app", "--app-dir", "app/backend", "--port", "8000"],
+			"port": 8000
+		},
+		{
 			"name": "frontend",
 			"runtimeExecutable": "npm",
 			"runtimeArgs": ["--prefix", "app/frontend", "run", "dev", "--", "--port", "5173", "--strictPort"],

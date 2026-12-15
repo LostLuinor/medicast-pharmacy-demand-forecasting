@@ -1,12 +1,27 @@
 <script lang="ts">
 	import Icon from './Icon.svelte';
 
+	/** `value` follows the typing after a short pause, so searches are not sent on every key. */
 	let { value = $bindable(''), placeholder = 'Search' }: { value?: string; placeholder?: string } = $props();
+
+	let timer: ReturnType<typeof setTimeout>;
 </script>
 
 <div class="search">
 	<Icon name="search" size={16} />
-	<input class="input" type="search" {placeholder} aria-label={placeholder} bind:value />
+	<input
+		class="input"
+		type="search"
+		maxlength="80"
+		{placeholder}
+		aria-label={placeholder}
+		defaultValue={value}
+		oninput={(e) => {
+			const text = e.currentTarget.value;
+			clearTimeout(timer);
+			timer = setTimeout(() => (value = text), 250);
+		}}
+	/>
 </div>
 
 <style>
@@ -15,7 +30,7 @@
 		display: flex;
 		align-items: center;
 		color: var(--ink-3);
-		flex: 1 1 240px;
+		flex: 0 1 280px;
 	}
 	.search :global(svg) {
 		position: absolute;
@@ -25,5 +40,6 @@
 	input {
 		width: 100%;
 		padding-left: 34px;
+		color: var(--ink);
 	}
 </style>

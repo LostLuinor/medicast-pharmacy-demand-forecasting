@@ -23,8 +23,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db import Base
 
 STORE_TYPES = ("chain", "independent", "govt_generic", "hospital")
-EMPLOYEE_ROLES = ("store_manager", "pharmacist", "assistant", "admin")
-USER_ROLES = ("admin", "store_manager", "pharmacist", "viewer")
+EMPLOYEE_ROLES = ("store_manager", "pharmacist", "assistant", "admin", "area_manager")
+USER_ROLES = ("admin", "area_manager", "store_manager", "pharmacist", "viewer")
 GENDERS = ("female", "male", "other")
 
 
@@ -195,10 +195,64 @@ class AppUser(TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20))
+    # True = every store (head office). Otherwise only the stores listed in user_store_access.
+    all_stores: Mapped[bool] = mapped_column(Boolean, server_default="false")
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     employee: Mapped[Employee | None] = relationship(back_populates="user")
+
+
+class UserStoreAccess(Base):
+    """A store one login may see. Not needed when app_user.all_stores is true."""
+
+    __tablename__ = "user_store_access"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    store_id: Mapped[int] = mapped_column(
+        ForeignKey("store.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AuthSession(Base):
+    """A signed-in browser. Only the SHA-256 of the cookie token is stored."""
+
+    __tablename__ = "auth_session"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("app_user.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class StockAdjustment(Base):
+    """Audit trail of manual stock counts."""
+
+    __tablename__ = "stock_adjustment"
+    __table_args__ = (
+        CheckConstraint("old_count >= 0", name="old_count"),
+        CheckConstraint("new_count >= 0", name="new_count"),
+        Index("ix_stock_adjustment_inventory_id_created_at", "inventory_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    inventory_id: Mapped[int] = mapped_column(ForeignKey("inventory.id", ondelete="CASCADE"))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("app_user.id", ondelete="SET NULL"))
+    old_count: Mapped[int] = mapped_column(Integer)
+    new_count: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Customer(TimestampMixin, Base):
@@ -222,3 +276,4 @@ class Customer(TimestampMixin, Base):
     home_store_id: Mapped[int | None] = mapped_column(
         ForeignKey("store.id", ondelete="SET NULL"), index=True
     )
+    registered_on: Mapped[date] = mapped_column(Date, server_default=func.current_date())

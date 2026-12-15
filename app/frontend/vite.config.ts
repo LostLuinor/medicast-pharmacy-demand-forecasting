@@ -10,8 +10,11 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			// Single-page app: every route falls back to index.html, data comes from the API (mock for now).
+			// Single-page app: every route falls back to index.html, data comes from the API.
 			adapter: adapter({ fallback: 'index.html' })
 		})
-	]
+	],
+	// The FastAPI backend (app/backend). Same origin for the browser, so the session cookie just works.
+	server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
+	preview: { proxy: { '/api': 'http://127.0.0.1:8000' } }
 });

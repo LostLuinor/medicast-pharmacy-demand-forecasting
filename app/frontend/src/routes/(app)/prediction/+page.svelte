@@ -1,12 +1,11 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import { fmtDate } from '#lib/format.ts';
-	import type { PageProps } from './$types';
+	import { session } from '#lib/session.svelte.ts';
 
-	let { data }: PageProps = $props();
 
 	const planned = [
-		{ title: 'Demand forecast', text: 'Expected daily units for each drug at your store over the next 28 days, with a likely range.' },
+		{ title: 'Demand forecast', text: 'Expected daily units for each drug at your stores over the next 28 days, with a likely range.' },
 		{ title: 'Stock-out risk', text: 'Which items are likely to run out before the next delivery arrives, given the supplier lead time.' },
 		{ title: 'Reorder suggestions', text: 'How much to order and when, so stock covers the forecast without overstocking.' },
 		{ title: 'Accuracy tracking', text: 'How past forecasts compared with what actually sold.' }
@@ -18,7 +17,7 @@
 <div class="page-header">
 	<div>
 		<h1>Prediction</h1>
-		<p>Demand forecasting for the 28 days after {fmtDate(data.meta.data_as_of)}</p>
+		<p>Demand forecasting for the 28 days after {fmtDate(session.me?.data.to ?? null)}</p>
 	</div>
 	<span class="soon">In design</span>
 </div>

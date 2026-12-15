@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Change } from '#lib/format.ts';
+
 	let {
 		label,
 		value,
@@ -9,7 +11,7 @@
 		label: string;
 		value: string;
 		hint?: string;
-		change?: { text: string; dir: 'up' | 'down' | 'flat' } | null;
+		change?: Change | null;
 		upIsGood?: boolean;
 	} = $props();
 

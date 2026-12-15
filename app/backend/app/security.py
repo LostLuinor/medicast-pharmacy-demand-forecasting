@@ -1,4 +1,4 @@
-"""Password hashing with the standard library's scrypt (no extra dependency)."""
+"""Password hashing (scrypt) and session tokens, standard library only."""
 
 import hashlib
 import hmac
@@ -25,3 +25,13 @@ def verify_password(password: str, stored: str) -> bool:
         dklen=len(digest_hex) // 2,
     )
     return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def new_session_token() -> tuple[str, str]:
+    """(token for the cookie, hash to store)."""
+    token = secrets.token_urlsafe(32)
+    return token, hash_token(token)

@@ -1,60 +1,29 @@
 <script lang="ts">
+	import { apiUrl } from '#lib/api.ts';
+	import DataState from '#lib/components/DataState.svelte';
+	import FilterBar from '#lib/components/FilterBar.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
 	import SearchInput from '#lib/components/SearchInput.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { fmtDate, fmtInt, fmtPrice, stockStatus } from '#lib/format.ts';
-	import { inScope, stockedBy } from '#lib/scope.ts';
+	import { filters } from '#lib/filters.svelte.ts';
+	import { fmtDate, fmtINR, fmtInt, fmtPrice } from '#lib/format.ts';
+	import { useQuery } from '#lib/query.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import type { InventoryItem } from '#lib/types.ts';
-	import type { PageProps } from './$types';
+	import type { DrugRow } from '#lib/types.ts';
 
-	let { data }: PageProps = $props();
-
-	const PAGE_SIZE = 30;
+	const PAGE_SIZE = 25;
 	let search = $state('');
-	let category = $state('');
-	let sort = $state<'units' | 'name' | 'price'>('units');
-	let page = $state(1);
+	let sort = $state<'sold' | 'value' | 'name' | 'price' | 'low'>('sold');
 
-	const categories = $derived([...new Set(data.drugs.map((d) => d.category))].sort());
-	const single = $derived(session.storeId !== null);
+	const scope = $derived({ store_id: filters.storeIds, category: filters.categories, search, sort, ...filters.dates });
+	const view = $derived(JSON.stringify(scope));
+	let page = $derived((void view, 1));
 
-	// Per-drug totals for the selected scope.
-	const byDrug = $derived.by(() => {
-		const m = new Map<number, { stores: number; units: number; stock: number; item?: InventoryItem }>();
-		for (const i of stockedBy(inScope(data.inventory, session.storeId), data.meta.data_as_of)) {
-			const t = m.get(i.drug_id) ?? { stores: 0, units: 0, stock: 0 };
-			t.stores += 1;
-			t.units += i.units_28d;
-			t.stock += i.current_stock;
-			t.item = i;
-			m.set(i.drug_id, t);
-		}
-		return m;
-	});
-
-	const rows = $derived.by(() => {
-		const q = search.trim().toLowerCase();
-		const list = data.drugs
-			.filter(
-				(d) =>
-					(!category || d.category === category) &&
-					(!q || d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q))
-			)
-			.map((d) => ({ ...d, t: byDrug.get(d.id) }));
-		const cmp = {
-			units: (a: (typeof list)[number], b: (typeof list)[number]) => (b.t?.units ?? -1) - (a.t?.units ?? -1),
-			name: (a: (typeof list)[number], b: (typeof list)[number]) => a.name.localeCompare(b.name),
-			price: (a: (typeof list)[number], b: (typeof list)[number]) => b.list_price_inr - a.list_price_inr
-		}[sort];
-		return list.sort(cmp);
-	});
-	const pageRows = $derived(rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
-
-	$effect(() => {
-		void [search, category, sort, session.storeId];
-		page = 1;
-	});
+	const query = useQuery<{ total: number; items: DrugRow[] }>(() =>
+		apiUrl('/drugs', { ...scope, page, page_size: PAGE_SIZE })
+	);
+	const data = $derived(query.data);
+	const single = $derived(filters.storeIds.length === 1 || session.stores.length === 1);
 </script>
 
 <svelte:head><title>Drugs · MediCast</title></svelte:head>
@@ -62,64 +31,69 @@
 <div class="page-header">
 	<div>
 		<h1>Drugs</h1>
-		<p>{fmtInt(data.drugs.length)} drugs in the MediCast catalogue across {categories.length} categories</p>
+		<p>Catalogue with sales from {fmtDate(filters.dates.from)} to {fmtDate(filters.dates.to)} and stock in your selected stores.</p>
 	</div>
 </div>
 
-<div class="card flush">
-	<div class="toolbar" style="padding: 16px 16px 0">
-		<SearchInput bind:value={search} placeholder="Search drug name or code" />
-		<select class="select" bind:value={category} aria-label="Category">
-			<option value="">All categories</option>
-			{#each categories as c (c)}<option value={c}>{c}</option>{/each}
-		</select>
-		<select class="select" bind:value={sort} aria-label="Sort by">
-			<option value="units">Sort: most sold</option>
-			<option value="name">Sort: name A–Z</option>
-			<option value="price">Sort: highest price</option>
-		</select>
-	</div>
-	<div class="table-wrap">
-		<table class="data">
-			<thead>
-				<tr>
-					<th>Drug</th>
-					<th>Category</th>
-					<th class="num">List price</th>
-					<th class="num">Shelf life</th>
-					<th>Listed since</th>
-					{#if single}
-						<th class="num">In stock</th>
-						<th>Status</th>
-					{:else}
-						<th class="num">Stores stocking</th>
-						<th class="num">Total stock</th>
-					{/if}
-					<th class="num">Sold (28 d)</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each pageRows as d (d.id)}
-					<tr>
-						<td><a href="/drugs/{d.code}"><strong>{d.name}</strong></a><div class="small muted">{d.code}</div></td>
-						<td class="small">{d.category}</td>
-						<td class="num">{fmtPrice(d.list_price_inr)}</td>
-						<td class="num">{d.shelf_life_weeks} wk</td>
-						<td class="small" style="white-space: nowrap">{fmtDate(d.launch_date)}</td>
-						{#if single}
-							<td class="num">{d.t ? fmtInt(d.t.stock) : '—'}</td>
-							<td>{#if d.t?.item}<StatusBadge status={stockStatus(d.t.item)} />{:else}<span class="muted small">Not stocked</span>{/if}</td>
+<FilterBar stores dates categories>
+	<SearchInput bind:value={search} placeholder="Search drug name or code" />
+	<select class="select" bind:value={sort} aria-label="Sort by">
+		<option value="sold">Sort: most sold</option>
+		<option value="value">Sort: highest sales value</option>
+		<option value="low">Sort: low in most stores</option>
+		<option value="name">Sort: name A–Z</option>
+		<option value="price">Sort: highest price</option>
+	</select>
+</FilterBar>
+
+<DataState {query}>
+	{#if data}
+		<div class="card flush">
+			<div class="table-wrap">
+				<table class="data">
+					<thead>
+						<tr>
+							<th>Drug</th>
+							<th>Category</th>
+							<th class="num">List price</th>
+							<th class="num">Shelf life</th>
+							{#if single}
+								<th class="num">In stock</th>
+								<th>Status</th>
+							{:else}
+								<th class="num">Stores stocking</th>
+								<th class="num">Total stock</th>
+								<th class="num">Low or out in</th>
+							{/if}
+							<th class="num">Units sold</th>
+							<th class="num">Sales value</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.items as d (d.id)}
+							<tr>
+								<td><a href="/drugs/{d.code}"><strong>{d.name}</strong></a><div class="small muted">{d.code}</div></td>
+								<td class="small">{d.category}</td>
+								<td class="num">{fmtPrice(d.list_price)}</td>
+								<td class="num">{d.shelf_life_weeks} wk</td>
+								{#if single}
+									<td class="num">{d.stores_stocking ? fmtInt(d.total_stock) : '—'}</td>
+									<td>{#if d.only_status}<StatusBadge status={d.only_status} />{:else}<span class="muted small">Not stocked</span>{/if}</td>
+								{:else}
+									<td class="num">{d.stores_stocking}</td>
+									<td class="num">{d.stores_stocking ? fmtInt(d.total_stock) : '—'}</td>
+									<td class="num">{d.low_stores ? `${d.low_stores} stores` : '—'}</td>
+								{/if}
+								<td class="num">{d.units_period ? fmtInt(d.units_period) : '—'}</td>
+								<td class="num">{d.value_period ? fmtINR(d.value_period) : '—'}</td>
+							</tr>
 						{:else}
-							<td class="num">{d.t?.stores ?? 0}</td>
-							<td class="num">{d.t ? fmtInt(d.t.stock) : '—'}</td>
-						{/if}
-						<td class="num">{d.t ? fmtInt(d.t.units) : '—'}</td>
-					</tr>
-				{:else}
-					<tr><td colspan="8" class="empty">No drugs match.</td></tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-	<Pagination bind:page total={rows.length} size={PAGE_SIZE} />
-</div>
+							<tr><td colspan="9" class="empty">No drugs match.</td></tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+			<Pagination bind:page total={data.total} size={PAGE_SIZE} />
+		</div>
+	{/if}
+</DataState>

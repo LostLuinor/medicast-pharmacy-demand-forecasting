@@ -19,6 +19,18 @@ class Settings(BaseSettings):
         "../../ProcessedDataset/dataset/indian-pharmacy-demand-and-stockout-forecasting/processed"
     )
 
+    # ---- API ----
+    session_ttl_hours: int = 12
+    cookie_secure: bool = False  # set true behind HTTPS
+    show_demo_accounts: bool = False  # login page lists sample accounts (never their password)
+    git_sha: str | None = None
+    frontend_dir: Path = Path("../frontend/build")
+
+    @property
+    def frontend_path(self) -> Path:
+        p = self.frontend_dir
+        return p if p.is_absolute() else (BACKEND_DIR / p).resolve()
+
     @property
     def database_url(self) -> str:
         return (

@@ -13,8 +13,6 @@
 	Chart.defaults.plugins.tooltip.cornerRadius = 6;
 	Chart.defaults.plugins.tooltip.displayColors = false;
 	Chart.defaults.elements.line.borderWidth = 2;
-	Chart.defaults.elements.point.radius = 0;
-	Chart.defaults.elements.point.hoverRadius = 5;
 	Chart.defaults.elements.bar.borderRadius = 4;
 </script>
 
@@ -23,13 +21,13 @@
 		config,
 		height = 260,
 		label
-	}: { config: ChartConfiguration; height?: number; label: string } = $props();
+	}: { config: ChartConfiguration<'line'> | ChartConfiguration<'bar'>; height?: number; label: string } = $props();
 
 	let canvas: HTMLCanvasElement;
 
 	// Rebuild the chart whenever the config changes; destroy it on unmount.
 	$effect(() => {
-		const chart = new Chart(canvas, config);
+		const chart = new Chart(canvas, config as ChartConfiguration);
 		return () => chart.destroy();
 	});
 </script>

@@ -1,37 +1,36 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { getEmployees, login } from '#lib/api.ts';
+	import { api } from '#lib/api.ts';
 	import { ROLE_LABEL } from '#lib/format.ts';
 	import { session } from '#lib/session.svelte.ts';
-	import type { Employee } from '#lib/types.ts';
+	import type { UserRole } from '#lib/types.ts';
+	import { onMount } from 'svelte';
 
-	let name = $state('');
+	let email = $state('');
 	let password = $state('');
 	let error = $state('');
 	let busy = $state(false);
-	let employees = $state<Employee[]>([]);
+	let samples = $state<{ email: string; role: UserRole; scope: string }[]>([]);
 
-	$effect(() => {
-		if (session.user) goto('/', { replaceState: true });
-		getEmployees().then((e) => (employees = e));
+	onMount(async () => {
+		// Already signed in? Go straight to the app.
+		try {
+			if (await session.load()) return void goto('/', { replaceState: true });
+			samples = await api.get('/auth/demo-accounts');
+		} catch (err) {
+			error = (err as Error).message;
+		}
 	});
-
-	// A few accounts to try, one per role.
-	const samples = $derived(
-		(['admin', 'store_manager', 'pharmacist'] as const)
-			.map((r) => employees.find((e) => e.role === r))
-			.filter((e): e is Employee => !!e)
-	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		error = '';
 		busy = true;
 		try {
-			session.signIn(await login(name, password));
+			await session.signIn(email, password);
 			await goto('/', { replaceState: true });
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Sign-in failed.';
+			error = (err as Error).message;
 		} finally {
 			busy = false;
 		}
@@ -44,20 +43,16 @@
 	<section class="brand-panel">
 		<div class="logo"><span class="mark">+</span> MediCast</div>
 		<h1>Pharmacy operations for every MediCast store.</h1>
-		<p>Track stock, look after customers and see what's selling, all in one place.</p>
+		<p>Track stock, look after customers and see what's selling, for the stores you are responsible for.</p>
 	</section>
 
 	<section class="form-panel">
 		<form class="card" onsubmit={submit}>
 			<h2>Sign in</h2>
-			<p class="muted small">Use your full name as it appears in the staff list.</p>
 
 			<div class="field">
-				<label for="name">Name</label>
-				<input id="name" class="input" list="staff" autocomplete="username" bind:value={name} required />
-				<datalist id="staff">
-					{#each employees as e (e.id)}<option value={e.full_name}></option>{/each}
-				</datalist>
+				<label for="email">Work email</label>
+				<input id="email" class="input" type="email" autocomplete="username" bind:value={email} required />
 			</div>
 
 			<div class="field">
@@ -71,10 +66,16 @@
 
 			{#if samples.length}
 				<div class="demo">
-					<div class="small muted">Demo accounts (password <code>demo</code>)</div>
-					{#each samples as s (s.id)}
-						<button type="button" class="demo-row" onclick={() => ((name = s.full_name), (password = 'demo'))}>
-							<span>{s.full_name}</span><span class="muted small">{ROLE_LABEL[s.role]}</span>
+					<div class="small muted">
+						Local demo accounts. The password is <code>SEED_USER_PASSWORD</code> in <code>app/backend/.env</code>.
+					</div>
+					{#each samples as s (s.email)}
+						<button type="button" class="demo-row" onclick={() => (email = s.email)}>
+							<span>
+								<strong>{ROLE_LABEL[s.role]}</strong>
+								<span class="muted small">{s.email}</span>
+							</span>
+							<span class="muted small">{s.scope}</span>
 						</button>
 					{/each}
 				</div>
@@ -98,6 +99,7 @@
 		}
 	}
 	.brand-panel {
+		position: relative;
 		background: linear-gradient(160deg, #0f766e 0%, #0b4f4a 100%);
 		color: #fff;
 		padding: 56px;
@@ -139,11 +141,11 @@
 	.form-panel {
 		display: grid;
 		place-items: center;
-		padding: 32px;
+		padding: 32px 20px;
 	}
 	form {
 		width: 100%;
-		max-width: 380px;
+		max-width: 420px;
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
@@ -152,38 +154,35 @@
 	form h2 {
 		font-size: 22px;
 	}
-	form > p {
-		margin: -8px 0 4px;
-	}
 	.full {
 		width: 100%;
 		justify-content: center;
 		height: 40px;
-	}
-	.error {
-		margin: 0;
-		padding: 8px 10px;
-		border-radius: var(--radius-sm);
-		background: var(--critical-soft);
-		color: var(--critical-ink);
-		font-size: 13px;
 	}
 	.demo {
 		border-top: 1px solid var(--border);
 		padding-top: 12px;
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: 2px;
 	}
 	.demo-row {
 		display: flex;
 		justify-content: space-between;
+		align-items: center;
+		gap: 10px;
 		border: 0;
 		background: none;
 		padding: 6px 8px;
 		border-radius: 6px;
 		cursor: pointer;
 		text-align: left;
+	}
+	.demo-row > span:first-child {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.demo-row:hover {
 		background: var(--surface-2);

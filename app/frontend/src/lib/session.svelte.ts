@@ -1,50 +1,52 @@
-import type { Employee } from './types';
+/** The signed-in person, what they may do and which stores they may see (all decided by the server). */
+import { api, ApiError } from './api';
+import { filters } from './filters.svelte';
+import type { Me, Permission, Store } from './types';
 
-const KEY = 'medicast.session';
-
-/** Signed-in worker and the store they are looking at. Admins can switch stores; others are fixed to their own. */
 class Session {
-	user = $state<Employee | null>(null);
-	/** Selected store id; null = all stores (admins only). */
-	storeId = $state<number | null>(null);
+	me = $state.raw<Me | null>(null);
 
-	constructor() {
-		if (typeof localStorage === 'undefined') return;
+	get user() {
+		return this.me?.user ?? null;
+	}
+
+	get stores(): Store[] {
+		return this.me?.stores ?? [];
+	}
+
+	can(permission: Permission) {
+		return this.me?.permissions.includes(permission) ?? false;
+	}
+
+	private adopt(me: Me) {
+		this.me = me;
+		filters.restore(me);
+	}
+
+	/** Returns false when nobody is signed in. */
+	async load(): Promise<boolean> {
 		try {
-			const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-			if (saved?.user) {
-				this.user = saved.user;
-				this.storeId = saved.storeId ?? null;
+			this.adopt(await api.get<Me>('/auth/me'));
+			return true;
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				this.me = null;
+				return false;
 			}
-		} catch {
-			localStorage.removeItem(KEY);
+			throw err;
 		}
 	}
 
-	get isAdmin() {
-		return this.user?.role === 'admin';
+	async signIn(email: string, password: string) {
+		this.adopt(await api.post<Me>('/auth/login', { email, password }));
 	}
 
-	signIn(user: Employee) {
-		this.user = user;
-		this.storeId = user.store_id;
-		this.save();
-	}
-
-	signOut() {
-		this.user = null;
-		this.storeId = null;
-		localStorage.removeItem(KEY);
-	}
-
-	selectStore(id: number | null) {
-		if (!this.isAdmin) return;
-		this.storeId = id;
-		this.save();
-	}
-
-	private save() {
-		localStorage.setItem(KEY, JSON.stringify({ user: this.user, storeId: this.storeId }));
+	async signOut() {
+		try {
+			await api.post('/auth/logout');
+		} finally {
+			this.me = null;
+		}
 	}
 }
 
